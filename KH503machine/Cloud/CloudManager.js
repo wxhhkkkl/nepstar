@@ -355,8 +355,8 @@ export default class CloudManager {
 
   initAliYunOss = () => {
     this.aliyunOss = SFAliyunOss.config(
-      "", // 阿里云 AccessKey ID,运行时填入,勿提交到仓库
-      "", // 阿里云 AccessKey Secret,运行时填入,勿提交到仓库
+      "REDACTED_ALIYUN_ACCESS_KEY_ID",
+      "REDACTED_ALIYUN_ACCESS_KEY_SECRET",
       "http://oss-cn-beijing.aliyuncs.com",
       "kangjia-face"
     );
