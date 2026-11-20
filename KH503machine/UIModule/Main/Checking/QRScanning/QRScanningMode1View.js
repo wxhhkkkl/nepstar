@@ -143,6 +143,12 @@ export default class QRScanningMode1View extends ActionButtonsMixin(PureComponen
             // 进入验证码输入页
             const { navigation } = this.props
 
+            // 模式31免戴模式跳过性别选择，直接进入静电释放页
+            if (modeUtil.getMode() == 31) {
+                navigation.replace(kCheckingModuleName.DischargeElectricityPage)
+                return
+            }
+
             navigation.replace(kCheckingModuleName.GenderSelectionPage)
         }
 

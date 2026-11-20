@@ -230,6 +230,36 @@ async function main() {
     assert.strictEqual(destination, expected);
   }
   checks++; process.stdout.write('PASS mode 30 retains the original scanner and all other scanner routes remain intact\n');
+  const mode1AST = parser.parse(fs.readFileSync(path.join(__dirname,
+    '../UIModule/Main/Checking/QRScanning/QRScanningMode1View.js'), 'utf8'),
+    {sourceType: 'module', plugins: ['jsx', 'classProperties']});
+  let scanCallback;
+  (function findScanCallback(node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'AssignmentExpression' && node.left.type === 'MemberExpression' &&
+        node.left.property.name === 'getUserInfoCallback' &&
+        node.right.type === 'ArrowFunctionExpression') scanCallback = node.right;
+    Object.values(node).forEach(value => {
+      if (Array.isArray(value)) value.forEach(findScanCallback);
+      else if (value && typeof value === 'object') findScanCallback(value);
+    });
+  })(mode1AST);
+  const onMode1Scan = vm.runInNewContext(`(${generate(types.functionExpression(
+    null, scanCallback.params, scanCallback.body)).code})`, {
+    modeUtil: util, kCheckingModuleName: routeNames,
+    Logger: {appendLogInfo() {}}, LOG_TAG: 'test',
+    BackgroundTimer: {clearTimeout() {}}, deviceManager: {isSanningView: true}
+  });
+  for (const [value, expected] of [[1, 'GenderSelectionPage'], [30, 'GenderSelectionPage'],
+    [31, 'DischargeElectricityPage'], ['31', 'DischargeElectricityPage']]) {
+    qrInfo.handleMode = value;
+    let destination;
+    onMode1Scan.call({camera: {pausePreview() {}},
+      props: {navigation: {replace: name => { destination = name; }}}});
+    assert.strictEqual(destination, expected);
+  }
+  qrInfo.handleMode = 30;
+  checks++; process.stdout.write('PASS mode 31 skips gender selection after scanning; modes 1 and 30 keep it\n');
   for (const value of [30, '30', 31, 32, '32', 0, 2]) {
     qrInfo.handleMode = value; let sound, timeout;
     method('UIModule/Main/System/UploadModule/SystemFinishView.js', 'componentDidMount', {
