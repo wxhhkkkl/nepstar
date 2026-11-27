@@ -5,7 +5,8 @@
 - 两个数据源：报告文档（MongoDB，只读）与指标字典/报告主记录（旧库 MySQL，只读）。
 - 任一数据源超时或不可达，统一抛 ReportSourceUnavailableError，由上层转成 report.unavailable。
 
-字段来源约定见 spec 的 FR-046：实际年龄取受检年龄而非档案年龄；同龄人对比比例取旧库排名字段。
+字段来源约定见 spec 的 FR-046：实际年龄取设备录入的受检年龄（userInfo.age），
+报告文档的 ddsReportInfo.inspectAge 是报告级生理年龄而非实际年龄。
 """
 
 from typing import Any
@@ -134,16 +135,16 @@ def parse_summary(document: dict, meta: dict | None) -> dict[str, Any]:
     user_info = document.get("userInfo") or {}
     meta = meta or {}
 
+    # 实际年龄取设备录入的受检年龄；dds.inspectAge 是报告级生理年龄（≈totalAge），不可当实际年龄（FR-046）
+    actual_age = _to_int(user_info.get("age"))
     return {
         "report_code": document.get("_id"),
         "gender": "male" if document.get("sex") == 1 else "female",
         "total_score": dds.get("totalScore"),
-        # 实际年龄取受检年龄；档案年龄存在 0 值，不可用（FR-046）
-        "actual_age": dds.get("inspectAge"),
+        "actual_age": actual_age if actual_age and actual_age > 0 else None,
         "biological_age": dds.get("totalAge"),
         "peer_percent": _to_int(meta.get("ranking")),
         "report_date": _iso_date(meta.get("report_date")),
-        "profile_age": user_info.get("age"),  # 仅留作排查，不对外
     }
 
 

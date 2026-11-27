@@ -10,7 +10,11 @@ const showSaveReport = computed(() => props.report.features?.save_report_enabled
 const scoreState = computed(() => scoreAppearance(props.report.score))
 const warning = computed(() => scoreState.value.key === 'attention')
 const ringOffset = computed(() => 829 * (1 - (scoreState.value.key === 'unknown' ? 0 : Number(props.report.score) / 100)))
-const ageDifference = computed(() => (props.report.biologicalAge - props.report.actualAge).toFixed(1))
+const ageDifference = computed(() => {
+  const { biologicalAge, actualAge } = props.report
+  if (biologicalAge == null || actualAge == null) return null
+  return (Number(biologicalAge) - Number(actualAge)).toFixed(1)
+})
 const { displayScore, run } = useScoreAnimation(props.report.score)
 const replayKey = ref(0)
 
@@ -38,7 +42,7 @@ function replay() {
     </div>
     <div class="score-foot">
       <div><span>超过同龄人</span><strong>{{ report.peerPercent }}<small>%</small></strong></div>
-      <div><span>生理年龄差</span><strong>+{{ ageDifference }}<small>岁</small></strong></div>
+      <div><span>生理年龄差</span><strong v-if="ageDifference !== null">+{{ ageDifference }}<small>岁</small></strong><strong v-else>—</strong></div>
       <button id="replayScore" class="replay-button" type="button" aria-label="重播长寿指数动效" @click="replay"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5" /><path d="M19 12a7 7 0 1 0-2 5" /></svg><span>重播动效</span></button>
     </div>
   </section>

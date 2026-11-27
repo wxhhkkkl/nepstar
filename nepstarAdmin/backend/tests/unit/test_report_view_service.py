@@ -59,6 +59,7 @@ def female_doc(report_code="R1"):
         "_id": report_code,
         "sex": 0,
         "uId": "u1",
+        "userInfo": {"age": 54},
         "ddsReportInfo": {
             "inspectAge": 57,
             "totalAge": 57.7,
@@ -216,14 +217,14 @@ class TestReportSummary:
 
     @pytest.mark.asyncio
     async def test_life_expectancy_is_derived(self):
-        """86.8 − (57.7 − 57) = 86.1（FR-045）。"""
+        """86.8 − (57.7 − 54) = 83.1（FR-045）。"""
         payload = await build()
-        assert payload["report"]["healthy_life_expectancy"] == 86.1
+        assert payload["report"]["healthy_life_expectancy"] == 83.1
 
     @pytest.mark.asyncio
     async def test_life_expectancy_none_when_ages_missing(self):
         doc = female_doc()
-        doc["ddsReportInfo"].pop("inspectAge")
+        doc["userInfo"].pop("age")
         doc["ddsReportInfo"].pop("totalAge")
         payload = await build(doc=doc)
         assert payload["report"]["healthy_life_expectancy"] is None

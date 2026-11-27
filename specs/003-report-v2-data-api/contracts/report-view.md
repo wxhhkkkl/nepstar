@@ -91,7 +91,7 @@
 - `trend.series` 仅对**心血管**返回；最多 6 项、时间升序、只含同 collection 的历史；其余系统为空数组（FR-034~036）。
 - 未维护文案的系统，`status_text` / `summary` 为 `null`（FR-041 降级路径）。
 - `ai_consult` 与 `features` 本阶段为固定值（FR-020）。
-- `actual_age` 取报告文档的**受检年龄**，不是客户档案年龄（档案年龄存在 0 值）。`peer_percent` 取旧库报告主记录的排名字段。字段来源详见 FR-046。
+- `actual_age` 取报告文档 `userInfo.age`（设备录入的受检年龄），不是 `ddsReportInfo.inspectAge`（后者是报告级生理年龄）；为 0/缺失时返回 `null`。`peer_percent` 取旧库报告主记录的排名字段。字段来源详见 FR-046。
 
 ---
 
