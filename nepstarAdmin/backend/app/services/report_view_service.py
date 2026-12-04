@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..config import settings
 from ..models.new.sa_indicator import SAIndicator
 from ..utils.report_log import log_report_request
-from . import report_source
+from . import legacy_health_advice, report_source
 
 # 仅心血管返回趋势序列（FR-034）。以旧一级系统的 targetId 标识。
 TREND_TARGET_ID = 3087
@@ -447,7 +447,8 @@ async def build_system_detail(
 
 
 async def build_indicator_detail(
-    db: AsyncSession, report_code: str, indicator_code: str, customer_id: int
+    db: AsyncSession, report_code: str, indicator_code: str, customer_id: int,
+    *, include_health_advice: bool = False,
 ) -> dict[str, Any]:
     """单指标详情：原始报告和旧库只读，可维护文案来自 nepstar 配置。"""
     started = time.perf_counter()
@@ -484,6 +485,10 @@ async def build_indicator_detail(
         meta.get("inspect_date"),
         score,
     )
+    advice = (
+        await legacy_health_advice.fetch(report_code, child.target_id)
+        if include_health_advice else None
+    )
 
     log_report_request(
         report_code=report_code,
@@ -504,6 +509,7 @@ async def build_indicator_detail(
             "description": child.description,
             "interpretation": child.report_interpretation,
             "actions": _parse_actions(child.report_actions),
+            **({"health_advice": advice} if advice else {}),
             "trend": trend,
         },
     }

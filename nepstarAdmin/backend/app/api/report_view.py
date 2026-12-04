@@ -90,7 +90,7 @@ async def get_report_indicator_detail(
     started = time.perf_counter()
     try:
         data = await report_view_service.build_indicator_detail(
-            db, report_code, indicator_code, customer_id
+            db, report_code, indicator_code, customer_id, include_health_advice=True
         )
     except report_view_service.ReportViewError as exc:
         _log_failure(report_code, exc.reason, started)
