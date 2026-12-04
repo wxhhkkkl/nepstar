@@ -18,7 +18,7 @@ class ReportSummaryOut(BaseModel):
     total_score: int | None = None
     warning_threshold: int
     peer_percent: int | None = None  # 同龄人对比比例（旧库排名字段）
-    actual_age: int | None = None  # 受检年龄，非客户档案年龄
+    actual_age: int | None = None  # 设备录入的受检年龄（userInfo.age），非 inspectAge/档案年龄
     biological_age: float | None = None
     healthy_life_expectancy: float | None = None  # 派生，见 FR-045
     summary: str | None = None

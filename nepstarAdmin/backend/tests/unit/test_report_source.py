@@ -122,11 +122,21 @@ class TestFindTargetUnderSystem:
 class TestParseSummary:
     """报告摘要字段来源（FR-046）。"""
 
-    def test_uses_inspect_age_not_profile_age(self):
-        """实际年龄取受检年龄；文档里 userInfo.age=54、dds.inspectAge=57。"""
+    def test_actual_age_comes_from_user_info_not_inspect_age(self):
+        """实际年龄取受检年龄；文档里 userInfo.age=54、dds.inspectAge=57 是生理年龄。"""
         s = rs.parse_summary(make_doc(), {"ranking": "22"})
-        assert s["actual_age"] == 57
+        assert s["actual_age"] == 54
         assert s["biological_age"] == 57.7
+
+    def test_missing_or_zero_user_age_is_none(self):
+        """设备未录入年龄时 userInfo.age 为 0/缺失，不得对外当作实际年龄。"""
+        doc = make_doc()
+        doc["userInfo"]["age"] = 0
+        assert rs.parse_summary(doc, {})["actual_age"] is None
+        doc["userInfo"]["age"] = "0"
+        assert rs.parse_summary(doc, {})["actual_age"] is None
+        doc["userInfo"].pop("age")
+        assert rs.parse_summary(doc, {})["actual_age"] is None
 
     def test_ranking_is_cast_to_int(self):
         """旧库排名字段是字符串，对外必须转成整数。"""
@@ -148,7 +158,7 @@ class TestParseSummary:
         doc.pop("ddsReportInfo")
         s = rs.parse_summary(doc, {})
         assert s["total_score"] is None
-        assert s["actual_age"] is None
+        assert s["actual_age"] == 54  # 实际年龄来自 userInfo，不依赖 dds 明细
 
 
 class TestIsReady:

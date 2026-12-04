@@ -21,12 +21,14 @@ Content-Type: application/x-www-form-urlencoded
 | — | `sign` | 按下方算法计算 |
 | `report_code` | `reportId` | 报告编号 |
 | `customer_id` | `customerId` | 客户编号 |
+| `app_customer_id` | `appCustomerId` | 客户开锁时的 app 客户号，取自推送记录中该报告的回调值；无值时不传 |
 | `device_sn` | `deviceSn` | 设备 SN |
 | `inspect_date` | `inspectDate` | `YYYY-MM-DD HH:MM:SS`（GMT+8） |
 | `total_score` | `totalScore` | 综合得分 |
 | `report_url` | `reportUrl` | 报告展示链接 |
 
 - 不包含姓名、手机号、检测明细或报告文档。
+- `appCustomerId` 原样透传该报告回调记录里的值，不做转换；从未收到回调的报告不传该字段。
 - 出站固定使用主凭据 `HAIXIN_APP_KEY`/`HAIXIN_APP_SECRET`；轮换时更新主凭据，`HAIXIN_APP_KEYS` 仅用于入站拉取验签的新旧并存。
 - `HAIXIN_PUSH_METHOD=GET` 时参数放 query，其余规则不变。
 
@@ -35,7 +37,7 @@ Content-Type: application/x-www-form-urlencoded
 客户契约字段名不同时，用 `.env` 覆盖，不改代码：
 
 ```dotenv
-HAIXIN_PUSH_FIELD_MAP={"report_code":"reportNo","customer_id":"memberId","device_sn":"deviceCode","inspect_date":"checkTime","total_score":"score","report_url":"url"}
+HAIXIN_PUSH_FIELD_MAP={"report_code":"reportNo","customer_id":"memberId","app_customer_id":"appUserId","device_sn":"deviceCode","inspect_date":"checkTime","total_score":"score","report_url":"url"}
 ```
 
 未出现在映射中的字段保持默认名。

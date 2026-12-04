@@ -82,6 +82,21 @@ async def test_success_and_signed_form(configured):
     assert "secret" not in result.response_summary.lower()
 
 
+async def test_app_customer_id_included_when_present(configured):
+    client = FakeClient(FakeResponse(200, {"code": "0", "message": "ok"}))
+    report = {**_report(), "app_customer_id": "1765248003014"}
+    await svc.deliver_report(report, client=client)
+    _, _, data = client.calls[0]
+    assert data["appCustomerId"] == "1765248003014"
+
+
+async def test_app_customer_id_omitted_when_missing(configured):
+    client = FakeClient(FakeResponse(200, {"code": "0", "message": "ok"}))
+    await svc.deliver_report(_report(), client=client)
+    _, _, data = client.calls[0]
+    assert "appCustomerId" not in data
+
+
 async def test_field_map_override(configured, monkeypatch):
     monkeypatch.setattr(
         settings,

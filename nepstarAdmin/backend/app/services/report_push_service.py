@@ -45,6 +45,7 @@ DEFAULT_FIELD_MAP = {
     "inspect_date": "inspectDate",
     "total_score": "totalScore",
     "report_url": "reportUrl",
+    "app_customer_id": "appCustomerId",
 }
 
 # 回调早于报告落库时的重试节奏：首次立即查，之后 10s / 20s / 30s，共约 1 分钟。
@@ -193,6 +194,7 @@ def build_push_params(
         "inspect_date": _format_inspect_date(report.get("inspect_date")),
         "total_score": report.get("total_score"),
         "report_url": report.get("report_url"),
+        "app_customer_id": report.get("app_customer_id"),
     }
     params = {
         "appKey": settings.HAIXIN_APP_KEY,
@@ -286,6 +288,7 @@ def _materialize(
         report_id=report.get("report_id"),
         report_code=report["report_code"],
         device_sn=report.get("device_sn"),
+        app_customer_id=report.get("app_customer_id"),
         trigger_type=trigger,
         operator_id=operator_id,
         status=STATUS_PENDING,
@@ -308,10 +311,23 @@ async def _finish(
     await db.commit()
 
 
+async def _lookup_app_customer_id(db: AsyncSession, report_code: str) -> str | None:
+    """取该报告回调记录中已持久化的 appCustomerId；从未回调则返回 None。"""
+    return (
+        await db.execute(
+            select(func.max(SAReportPushLog.app_customer_id)).where(
+                SAReportPushLog.report_code == report_code,
+                SAReportPushLog.app_customer_id.is_not(None),
+            )
+        )
+    ).scalar()
+
+
 async def manual_push(db: AsyncSession, report_id: int, operator_id: int) -> dict:
     """人工再次推送：同步等待客户响应，返回本次结果。"""
     report = _validate_report(await fetch_report_by_id(db, report_id))
     await assert_report_in_user_scope(db, operator_id, report)
+    report["app_customer_id"] = await _lookup_app_customer_id(db, report["report_code"])
 
     record = _materialize(report, trigger=TRIGGER_MANUAL, operator_id=operator_id, dedupe=False)
     db.add(record)
@@ -334,6 +350,7 @@ async def repush_record(db: AsyncSession, log_id: int, operator_id: int) -> dict
         raise ReportNotFoundError()
     report = _validate_report(await fetch_report_by_code(db, record.report_code))
     await assert_report_in_user_scope(db, operator_id, report)
+    report["app_customer_id"] = await _lookup_app_customer_id(db, report["report_code"])
 
     new_record = _materialize(report, trigger=TRIGGER_MANUAL, operator_id=operator_id, dedupe=False)
     db.add(new_record)
@@ -472,6 +489,9 @@ async def process_auto_delivery(record_id: int) -> None:
             return
 
         report["_trigger"] = TRIGGER_AUTO
+        report["app_customer_id"] = record.app_customer_id or await _lookup_app_customer_id(
+            db, record.report_code
+        )
         result = await deliver_report(report)
         await _finish(db, record, result)
 

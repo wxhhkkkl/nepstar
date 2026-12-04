@@ -65,8 +65,8 @@ ReportV2Info
 ├── agentId           经销商标识
 ├── reportDate        形如 "20220721182722"
 ├── detectionCode     通常为空
-├── userInfo          { userId, userName, sex, age, weight, height, [salesmanCode], mobile }
-├── ddsReportInfo     { inspectAge, totalScore, totalScored, totalAge, firstTarget[], psTargets[], fastScore[] }
+├── userInfo          { userId, userName, sex, age(受检年龄), weight, height, [salesmanCode], mobile }
+├── ddsReportInfo     { inspectAge(报告级生理年龄), totalScore, totalScored, totalAge, firstTarget[], psTargets[], fastScore[] }
 ├── ecgReportInfo     { heartRate, heartStatus, heartLines, heartOfflines }
 ├── spo2hReportInfo   { heartRate, bloodoxygenRate, microcirculation }
 └── skinReportInfo    { … }   本特性不使用
@@ -79,7 +79,7 @@ firstTarget[]           一级系统
 ├── targetId            INT，唯一标识
 ├── score               INT
 ├── totalScored         DOUBLE
-├── inspectAge          INT | null
+├── inspectAge          INT | null   该系统的生理年龄（不是实际年龄）
 └── secondTarget[]     二级指标
     ├── targetId        INT
     ├── score           INT
