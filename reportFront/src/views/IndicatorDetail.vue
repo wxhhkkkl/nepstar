@@ -11,6 +11,7 @@ import {
 } from '@/api/reportClient.js'
 import ReportErrorState from '@/components/ReportErrorState.vue'
 import IndicatorDetailSkeleton from '@/components/IndicatorDetailSkeleton.vue'
+import IndicatorHealthAdvice from '@/components/IndicatorHealthAdvice.vue'
 import { scoreAppearance, scoreStyle } from '@/utils/scoreColor.js'
 
 const props = defineProps({
@@ -45,7 +46,6 @@ const parentRoute = computed(() => planReturnRoute(reportQuery.value) || (report
     }))
 const errorBackRoute = computed(() => reportQuery.value.reportId ? parentRoute.value : null)
 const indicator = computed(() => detail.value?.indicator || null)
-const hasActions = computed(() => Boolean(indicator.value?.actions?.length))
 const hasInterpretation = computed(() => Boolean(indicator.value?.interpretation))
 const hasProfile = computed(() => Boolean(indicator.value?.description || hasInterpretation.value))
 
@@ -148,6 +148,8 @@ watchEffect(() => {
       <p v-if="hasInterpretation" class="indicator-interpretation">{{ indicator.interpretation }}</p>
     </section>
 
+    <IndicatorHealthAdvice :advice="indicator.health_advice" :actions="indicator.actions" />
+
     <section class="indicator-panel indicator-history" :style="scoreStyle(indicator.score)" :data-score-level="scoreAppearance(indicator.score).key" aria-labelledby="indicatorHistoryTitle">
       <div class="indicator-panel-heading">
         <div><span class="eyebrow">HISTORY TREND</span><h2 id="indicatorHistoryTitle">历史趋势</h2></div>
@@ -172,14 +174,6 @@ watchEffect(() => {
         </div>
       </template>
       <p v-else class="indicator-first-record">本次为首次有效记录</p>
-    </section>
-
-    <section v-if="hasActions" class="indicator-actions" aria-labelledby="indicatorActionsTitle">
-      <span class="eyebrow">ACTION PLAN</span>
-      <h2 id="indicatorActionsTitle">行动建议</h2>
-      <ul>
-        <li v-for="(action, index) in indicator.actions" :key="`${index}-${action}`"><span aria-hidden="true">↗</span>{{ action }}</li>
-      </ul>
     </section>
 
     <footer class="indicator-disclaimer">结果仅用于健康趋势管理，不构成临床诊断。</footer>

@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     # 报告展示固定值（本阶段不做后台可配置化，FR-020）
     REPORT_WARNING_THRESHOLD: int = 70  # 总分低于此值进入警示状态
     REPORT_LIFE_EXPECTANCY_BASE: float = 86.8  # 健康预期寿命基准年寿（FR-045）
+    REPORT_LEGACY_HEALTH_ADVICE_ENABLED: bool = True  # 默认向旧报告服务查询建议
     REPORT_AI_CONSULT_ENABLED: bool = True
     REPORT_AI_CONSULT_TITLE: str = "AI 长寿咨询"
     REPORT_AI_CONSULT_ENTRY_TYPE: str = "route"
