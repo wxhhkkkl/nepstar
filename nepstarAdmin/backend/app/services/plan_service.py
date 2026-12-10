@@ -4,7 +4,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models.new.sa_indicator import SAIndicator
-from ..models.new.sa_plan import SAPlan, SAPlanIndicator, SAPlanProduct
+from ..models.new.sa_plan import SAPlan, SAPlanIndicator, SAPlanProduct, SAPlanTcmProduct
 from ..models.new.sa_product import SAProduct
 from ..schemas.plan import PlanCreate, PlanUpdate
 
@@ -25,6 +25,9 @@ def _list_row(row: SAPlan) -> dict:
         "id": row.id,
         "name": row.plan_name,
         "description": row.description,
+        "image_url": row.image_url,
+        "nutrition_description": row.nutrition_description,
+        "tcm_description": row.tcm_description,
         "trigger_score_below": row.trigger_score_below,
         "status": row.status,
         "sort_order": row.sort_order,
@@ -112,6 +115,24 @@ async def get_plan_detail(db: AsyncSession, plan_id: int) -> dict:
         for p, prod in product_rows
     ]
 
+    tcm_rows = (
+        await db.execute(
+            select(SAPlanTcmProduct, SAProduct)
+            .join(SAProduct, SAProduct.id == SAPlanTcmProduct.product_id)
+            .where(SAPlanTcmProduct.plan_id == plan_id)
+            .order_by(SAPlanTcmProduct.sort_order, SAPlanTcmProduct.id)
+        )
+    ).all()
+    detail["tcm_products"] = [
+        {
+            "product_id": p.product_id,
+            "name": prod.product_name,
+            "cover_url": prod.cover_url,
+            "sort_order": p.sort_order,
+        }
+        for p, prod in tcm_rows
+    ]
+
     ind_rows = (
         await db.execute(
             select(SAPlanIndicator, SAIndicator)
@@ -194,6 +215,28 @@ async def _replace_products(db: AsyncSession, plan_id: int, ids: list[int]) -> N
         db.add(SAPlanProduct(plan_id=plan_id, product_id=pid, sort_order=idx))
 
 
+async def _replace_tcm_products(db: AsyncSession, plan_id: int, ids: list[int]) -> None:
+    ordered = dedup_ids(ids)
+    if ordered:
+        found = set(
+            (await db.execute(select(SAProduct.id).where(SAProduct.id.in_(ordered))))
+            .scalars()
+            .all()
+        )
+        for pid in ordered:
+            if pid not in found:
+                raise ValueError("plan.product_not_found")
+    for row in (
+        (await db.execute(select(SAPlanTcmProduct).where(SAPlanTcmProduct.plan_id == plan_id)))
+        .scalars()
+        .all()
+    ):
+        await db.delete(row)
+    await db.flush()
+    for idx, pid in enumerate(ordered):
+        db.add(SAPlanTcmProduct(plan_id=plan_id, product_id=pid, sort_order=idx))
+
+
 async def _replace_indicators(db: AsyncSession, plan_id: int, ids: list[int]) -> None:
     ordered = dedup_ids(ids)
     if ordered:
@@ -220,6 +263,9 @@ async def create_plan(db: AsyncSession, data: PlanCreate) -> dict:
     row = SAPlan(
         plan_name=data.name,
         description=data.description,
+        image_url=data.image_url or None,
+        nutrition_description=data.nutrition_description or None,
+        tcm_description=data.tcm_description or None,
         trigger_score_below=data.trigger_score_below,
         status=data.status,
         sort_order=data.sort_order,
@@ -227,6 +273,7 @@ async def create_plan(db: AsyncSession, data: PlanCreate) -> dict:
     db.add(row)
     await db.flush()
     await _replace_products(db, row.id, data.product_ids)
+    await _replace_tcm_products(db, row.id, data.tcm_product_ids)
     await _replace_indicators(db, row.id, data.indicator_ids)
     await db.commit()
     return await get_plan_detail(db, row.id)
@@ -240,6 +287,12 @@ async def update_plan(db: AsyncSession, plan_id: int, data: PlanUpdate) -> dict:
         row.plan_name = data.name
     if data.description is not None:
         row.description = data.description
+    if data.image_url is not None:
+        row.image_url = data.image_url or None
+    if data.nutrition_description is not None:
+        row.nutrition_description = data.nutrition_description or None
+    if data.tcm_description is not None:
+        row.tcm_description = data.tcm_description or None
     if data.trigger_score_below is not None:
         row.trigger_score_below = data.trigger_score_below
     if data.status is not None:
@@ -248,6 +301,8 @@ async def update_plan(db: AsyncSession, plan_id: int, data: PlanUpdate) -> dict:
         row.sort_order = data.sort_order
     if data.product_ids is not None:
         await _replace_products(db, plan_id, data.product_ids)
+    if data.tcm_product_ids is not None:
+        await _replace_tcm_products(db, plan_id, data.tcm_product_ids)
     if data.indicator_ids is not None:
         await _replace_indicators(db, plan_id, data.indicator_ids)
     await db.commit()
@@ -260,6 +315,12 @@ async def delete_plan(db: AsyncSession, plan_id: int) -> None:
         raise ValueError("plan.not_found")
     for jrow in (
         (await db.execute(select(SAPlanProduct).where(SAPlanProduct.plan_id == plan_id)))
+        .scalars()
+        .all()
+    ):
+        await db.delete(jrow)
+    for jrow in (
+        (await db.execute(select(SAPlanTcmProduct).where(SAPlanTcmProduct.plan_id == plan_id)))
         .scalars()
         .all()
     ):

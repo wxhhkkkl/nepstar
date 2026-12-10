@@ -33,12 +33,20 @@ export function resolveProductImageUrl(value) {
   return LOCAL_PRODUCT_ASSETS[filename] || value || ''
 }
 
-export function adaptPlanDetail(dto) {
-  return { ...dto, products: (dto.products || []).map(product => ({ ...product,
+function adaptPlanProduct(product) {
+  return { ...product,
     images: (product.images || []).map(image => ({ ...image, url: resolveProductImageUrl(image.url) })),
     detail_blocks: (product.detail_blocks || []).map(block => block.type === 'image'
       ? { ...block, url: resolveProductImageUrl(block.url) } : block),
-  })) }
+  }
+}
+
+export function adaptPlanDetail(dto) {
+  const plan = dto.plan ? { ...dto.plan, image_url: resolveProductImageUrl(dto.plan.image_url) } : dto.plan
+  return { ...dto, plan,
+    products: (dto.products || []).map(adaptPlanProduct),
+    tcm_products: (dto.tcm_products || []).map(adaptPlanProduct),
+  }
 }
 
 function resolveAiConsult(dto, assets) {
@@ -80,6 +88,7 @@ function formatDate(value) {
 function toRecommendation(dto, systemId) {
   if (!dto) return null
   const product = (dto.products || [])[0]
+  const planImage = resolveProductImageUrl(dto.image_url)
   return {
     issue: dto.issue,
     planId: dto.plan_id,
@@ -89,9 +98,11 @@ function toRecommendation(dto, systemId) {
     title: dto.title,
     eyebrow: dto.plan_name,
     context: dto.description,
+    hasNutrition: dto.has_nutrition === true,
+    hasTcm: dto.has_tcm === true,
     tags: dto.tags || [],
-    image: resolveProductImageUrl(product?.image_url),
-    imageAlt: product?.image_alt || product?.name || '',
+    image: planImage || resolveProductImageUrl(product?.image_url),
+    imageAlt: planImage ? dto.plan_name : product?.image_alt || product?.name || '',
     actionLabel: dto.action_label || '查看改善建议',
     actionHint: dto.action_hint || '',
     systemId,

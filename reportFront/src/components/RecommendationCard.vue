@@ -14,8 +14,13 @@ const recommendation = computed(() => props.system.recommendation)
 const titleLines = computed(() => recommendation.value?.title.split('\n') ?? [])
 const reportQuery = reportRouteQueryFromLocation()
 const router = inject(routerKey, null)
-const planRoute = computed(() => planDetailRoute(reportQuery, recommendation.value?.planId, recommendation.value?.triggerIndicatorCode))
-async function openPlan(event) {
+function planRouteFor(section = '') {
+  const route = planDetailRoute(reportQuery, recommendation.value?.planId, recommendation.value?.triggerIndicatorCode)
+  if (section) route.query.planSection = section
+  return route
+}
+const planRoute = computed(() => planRouteFor())
+async function openPlan(event, section = '') {
   if (!router) return
   event.preventDefault()
   if (props.variant === 'home') saveHomeScroll()
@@ -29,7 +34,9 @@ async function openPlan(event) {
     ? { name: 'home', query: reportQuery }
     : { name: 'system-detail', params: { systemId: props.system.systemCode }, query: reportQuery }
   const key = createPlanNavigation(identity, origin, { scrollY: window.scrollY })
-  const failure = await router.push(planDetailRoute(reportQuery, context.planId, context.triggerIndicatorCode, key))
+  const route = planDetailRoute(reportQuery, context.planId, context.triggerIndicatorCode, key)
+  if (section) route.query.planSection = section
+  const failure = await router.push(route)
   if (failure) discardPlanNavigation(key)
 }
 
@@ -52,7 +59,11 @@ async function openPlan(event) {
       <div class="detail-product-visual product-contain"><img :src="recommendation.image" :alt="recommendation.imageAlt" width="208" height="160"><span>PREMIUM SUPPORT</span></div>
       <div class="detail-product-copy"><span class="detail-product-module" :class="{ 'score-value': scoreAppearance(recommendation.indicatorScore).key !== 'unknown' }">对应问题 · {{ recommendation.issue }}</span><h2 :id="`${system.id}DetailProductTitle`"><template v-for="(line, index) in titleLines" :key="line">{{ line }}<br v-if="index < titleLines.length - 1"></template></h2><p>{{ recommendation.context }}</p></div>
     </div>
-    <RouterLink class="detail-product-action" :to="planRoute" aria-label="查看方案" @click="openPlan"><span><b>查看方案</b><small>了解方案与配套产品</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></RouterLink>
+    <div v-if="recommendation.hasNutrition && recommendation.hasTcm" class="detail-product-actions">
+      <RouterLink class="detail-product-action" :to="planRouteFor('nutrition')" aria-label="查看营养保健方案" @click="openPlan($event, 'nutrition')"><span><b>营养保健方案</b><small>了解产品说明</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></RouterLink>
+      <RouterLink class="detail-product-action" :to="planRouteFor('tcm')" aria-label="查看中医调理方案" @click="openPlan($event, 'tcm')"><span><b>中医调理方案</b><small>了解调理内容</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></RouterLink>
+    </div>
+    <RouterLink v-else class="detail-product-action" :to="planRoute" aria-label="查看方案" @click="openPlan"><span><b>查看方案</b><small>了解方案与配套产品</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></RouterLink>
     <p class="detail-product-disclaimer">温馨提示：本推荐仅用于日常健康管理参考。保健食品不是药物，不能替代药物治疗疾病。</p>
   </section>
 </template>

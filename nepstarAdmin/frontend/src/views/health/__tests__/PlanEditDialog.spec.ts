@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { nextTick } from 'vue';
 import { mount, flushPromises } from '@vue/test-utils';
 import ElementPlus from 'element-plus';
 import { createI18n } from 'vue-i18n';
 import zhCN from '@/i18n/zh-CN.json';
 
 vi.mock('@/api/health', () => ({
+  PRODUCT_MAX_IMAGE_BYTES: 10 * 1024 * 1024,
+  uploadProductImage: vi.fn(),
   fetchProducts: vi.fn(),
   fetchIndicatorTree: vi.fn(),
   fetchPlan: vi.fn(),
@@ -76,15 +79,53 @@ describe('PlanEditDialog', () => {
     expect((wrapper.vm as any).buildPayload().product_ids).toEqual([5]);
   });
 
+  it('preserves and reorders the selected TCM products independently', async () => {
+    const wrapper = mountDialog();
+    await flushPromises();
+    (wrapper.vm as any).setProductIds([5]);
+    (wrapper.vm as any).setTcmProductIds([5, 6]);
+    (wrapper.vm as any).moveTcmProduct(1, -1);
+    expect((wrapper.vm as any).buildPayload().product_ids).toEqual([5]);
+    expect((wrapper.vm as any).buildPayload().tcm_product_ids).toEqual([6, 5]);
+    (wrapper.vm as any).removeTcmProduct(0);
+    expect((wrapper.vm as any).buildPayload().tcm_product_ids).toEqual([5]);
+  });
+
   it('builds a payload with the form fields', async () => {
     const wrapper = mountDialog();
     await flushPromises();
     (wrapper.vm as any).form.name = '体重管理方案';
     (wrapper.vm as any).form.status = 0;
+    (wrapper.vm as any).form.nutrition_description = '营养保健说明';
+    (wrapper.vm as any).form.tcm_description = '中医调理说明';
+    (wrapper.vm as any).setTcmProductIds([6, 5]);
     const payload = (wrapper.vm as any).buildPayload();
     expect(payload.name).toBe('体重管理方案');
     expect(payload.status).toBe(0);
+    expect(payload.nutrition_description).toBe('营养保健说明');
+    expect(payload.tcm_description).toBe('中医调理说明');
+    expect(payload.tcm_product_ids).toEqual([6, 5]);
     expect(payload.trigger_score_below).toBe(80);
+  });
+
+  it('sends the uploaded plan image in the payload', async () => {
+    const wrapper = mountDialog();
+    await flushPromises();
+    (wrapper.vm as any).form.image_url = 'https://nepstar.oss-cn-beijing.aliyuncs.com/plan.png';
+    expect((wrapper.vm as any).buildPayload().image_url).toBe(
+      'https://nepstar.oss-cn-beijing.aliyuncs.com/plan.png',
+    );
+    wrapper.unmount();
+  });
+
+  it('removes the plan image from the top-right icon', async () => {
+    const wrapper = mountDialog();
+    await flushPromises();
+    (wrapper.vm as any).form.image_url = 'https://nepstar.oss-cn-beijing.aliyuncs.com/plan.png';
+    await nextTick();
+    await wrapper.get('.plan-image-remove').trigger('click');
+    expect((wrapper.vm as any).form.image_url).toBe('');
+    wrapper.unmount();
   });
 
   it('places the trigger explanation after the score and wraps it in parentheses', async () => {

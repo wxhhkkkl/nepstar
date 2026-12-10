@@ -103,6 +103,39 @@ async def test_plan_allows_empty_associations(client, admin_headers):
 
 
 @pytest.mark.asyncio
+async def test_plan_tcm_description_and_product_association(client, admin_headers):
+    prod_id = await _make_product(client, admin_headers, "中医调理商品")
+    create = await client.post(
+        PLANS,
+        json={
+            "name": "中医调理方案",
+            "tcm_description": "中医调理说明",
+            "tcm_product_ids": [prod_id],
+        },
+        headers=admin_headers,
+    )
+    body = create.json()
+    assert body["code"] == 200, body
+    plan_id = body["data"]["id"]
+
+    detail = (await client.get(f"{PLANS}/{plan_id}", headers=admin_headers)).json()["data"]
+    assert detail["tcm_description"] == "中医调理说明"
+    assert [p["product_id"] for p in detail["tcm_products"]] == [prod_id]
+    # 中医调理关联独立于营养保健产品关联
+    assert detail["products"] == []
+
+    upd = await client.put(
+        f"{PLANS}/{plan_id}", json={"tcm_product_ids": []}, headers=admin_headers
+    )
+    assert upd.json()["code"] == 200
+    detail2 = (await client.get(f"{PLANS}/{plan_id}", headers=admin_headers)).json()["data"]
+    assert detail2["tcm_products"] == []
+
+    await client.delete(f"{PLANS}/{plan_id}", headers=admin_headers)
+    await client.delete(f"{PRODUCTS}/{prod_id}", headers=admin_headers)
+
+
+@pytest.mark.asyncio
 async def test_plan_unknown_product_rejected(client, admin_headers):
     r = await client.post(
         PLANS, json={"name": "坏方案", "product_ids": [999999]}, headers=admin_headers

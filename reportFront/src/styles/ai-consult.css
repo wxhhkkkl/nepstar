@@ -279,6 +279,19 @@
   overflow-wrap: anywhere;
 }
 
+.ai-plan-section {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #eef4ff;
+  color: #4776c0;
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
 .ai-plan-issue {
   display: inline-block;
   max-width: 100%;

@@ -23,6 +23,23 @@ describe('RecommendationCard', () => {
     expect(mount(RecommendationCard, { props: { system: system('SYS_CARDIO') }, global: { stubs: { RouterLink: true } } }).html()).toBe('<!--v-if-->')
   })
 
+  it('shows two type buttons on the system page when both content types exist', () => {
+    const dto = structuredClone(reportDto)
+    Object.assign(dto.systems[0].recommendation, { has_nutrition: true, has_tcm: true })
+    const view = toReportViewModel(dto)
+    const system = view.systems.find((item) => item.systemCode === 'SYS_ENDOCRINE')
+    const wrapper = mount(RecommendationCard, {
+      props: { system, variant: 'detail' },
+      global: { stubs: { RouterLink: { props: ['to'], template: '<a :data-section="to.query.planSection"><slot /></a>' } } },
+    })
+    const actions = wrapper.findAll('.detail-product-action')
+    expect(actions).toHaveLength(2)
+    expect(actions[0].attributes('data-section')).toBe('nutrition')
+    expect(actions[1].attributes('data-section')).toBe('tcm')
+    expect(actions[0].text()).toContain('营养保健方案')
+    expect(actions[1].text()).toContain('中医调理方案')
+  })
+
   it('opens the report-bound plan detail from the system page', () => {
     const originalUrl = window.location.href
     window.history.replaceState({}, '', '/#/system/SYS_ENDOCRINE?reportId=R1&userId=1001')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toReportViewModel, toSystemViewModel } from '@/data/reportAdapter.js'
+import { adaptPlanDetail, toReportViewModel, toSystemViewModel } from '@/data/reportAdapter.js'
 import { reportAssets } from '@/data/report.js'
 import { assets, reportDto } from '../fixtures/reportDto.js'
 
@@ -54,6 +54,45 @@ describe('report adapter (DTO → ViewModel)', () => {
     expect(endo.recommendation.tags).toEqual(['睡眠节律管理'])
     expect(endo.recommendation.image).toBe('./睡眠管理.png')
     expect(endo.recommendation.imageAlt).toBe('深蓝金色礼盒')
+  })
+
+  it('carries the available plan content flags for the home actions', () => {
+    const dto = structuredClone(reportDto)
+    dto.systems[0].recommendation.has_nutrition = true
+    dto.systems[0].recommendation.has_tcm = true
+    const endo = toReportViewModel(dto).systems.find((s) => s.systemCode === 'SYS_ENDOCRINE')
+    expect(endo.recommendation.hasNutrition).toBe(true)
+    expect(endo.recommendation.hasTcm).toBe(true)
+  })
+
+  it('prefers the uploaded plan image and keeps the product image as fallback', () => {
+    const dto = structuredClone(reportDto)
+    dto.systems[0].recommendation.image_url = '/assets/sleep-health-management-plan.png'
+    const endo = toReportViewModel(dto).systems.find((s) => s.systemCode === 'SYS_ENDOCRINE')
+    expect(endo.recommendation.image).toBe(reportAssets.sleepPlanImage)
+    expect(endo.recommendation.imageAlt).toBe('松果体睡眠健康管理方案')
+  })
+
+  it('resolves TCM product images in the plan detail', () => {
+    const detail = adaptPlanDetail({
+      plan: { plan_id: 17, name: '方案' },
+      products: [],
+      tcm_products: [{
+        product_id: 31,
+        name: '中医调理礼盒',
+        images: [{ url: '/assets/calcium-loss-health-management-plan.png', alt: '中医调理礼盒' }],
+        detail_blocks: [],
+      }],
+    })
+    expect(detail.tcm_products[0].images[0].url).toBe(reportAssets.calciumPlanImage)
+  })
+
+  it('resolves the plan detail plan image to its bundled asset', () => {
+    const detail = adaptPlanDetail({
+      plan: { plan_id: 17, name: '方案', description: null, image_url: '/assets/calcium-loss-health-management-plan.png' },
+      products: [],
+    })
+    expect(detail.plan.image_url).toBe(reportAssets.calciumPlanImage)
   })
 
   it('resolves backend plan image URLs to bundled assets, including legacy names', () => {

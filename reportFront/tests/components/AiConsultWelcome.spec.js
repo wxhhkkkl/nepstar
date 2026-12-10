@@ -98,6 +98,31 @@ describe('AI consultation welcome route', () => {
     wrapper.unmount()
   })
 
+  it('shows both content types of the first plan and links to their own sections', async () => {
+    const base = {
+      plan_id: 7, plan_name: '心脑血管健康方案', system_code: 'SYS_CARDIO',
+      indicator_code: 'SYS_CARDIO_MYOCARDIAL_OXYGEN', indicator_name: '心肌耗氧量',
+      indicator_score: 48, trigger_score_below: 80,
+    }
+    loadConsultBootstrap.mockResolvedValueOnce({
+      ...structuredClone(bootstrapPayload),
+      management_plans: [
+        { ...base, plan_section: 'nutrition', section_label: '营养保健方案' },
+        { ...base, plan_section: 'tcm', section_label: '中医调理方案' },
+      ],
+    })
+    const wrapper = mountWelcome()
+    await flushPromises()
+    const cards = wrapper.findAll('[data-testid="ai-management-plan"]')
+    expect(cards).toHaveLength(2)
+    expect(wrapper.find('[data-testid="ai-plans-toggle"]').exists()).toBe(false)
+    expect(cards[0].text()).toContain('营养保健方案')
+    expect(cards[1].text()).toContain('中医调理方案')
+    expect(cards[0].findComponent(RouterLinkStub).props('to').query.planSection).toBe('nutrition')
+    expect(cards[1].findComponent(RouterLinkStub).props('to').query.planSection).toBe('tcm')
+    wrapper.unmount()
+  })
+
   it.each([2, 3])('initially shows one of %i plans and expands or collapses the remaining plans', async count => {
     const plans = [
       ...structuredClone(welcomeDesignPayload.management_plans),

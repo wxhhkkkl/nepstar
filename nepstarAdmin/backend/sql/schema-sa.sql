@@ -172,6 +172,9 @@ CREATE TABLE IF NOT EXISTS sa_plan (
     id          BIGINT AUTO_INCREMENT PRIMARY KEY,
     plan_name   VARCHAR(100) NOT NULL COMMENT '方案名称',
     description VARCHAR(500) NULL COMMENT '描述/目标',
+    image_url   VARCHAR(500) NULL COMMENT '方案展示图片',
+    nutrition_description VARCHAR(500) NULL COMMENT '营养保健方案描述',
+    tcm_description VARCHAR(500) NULL COMMENT '中医调理方案描述',
     trigger_score_below INT NOT NULL DEFAULT 80 COMMENT '关联指标得分低于该值时展示方案',
     status      TINYINT      DEFAULT 1 COMMENT '1=启用,0=禁用',
     sort_order  INT          DEFAULT 0 COMMENT '排序',
@@ -188,6 +191,16 @@ CREATE TABLE IF NOT EXISTS sa_plan_product (
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_plan_product (plan_id, product_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='方案-商品关联';
+
+-- 15.1 方案-中医调理商品关联表
+CREATE TABLE IF NOT EXISTS sa_plan_tcm_product (
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    plan_id     BIGINT NOT NULL COMMENT '方案ID (sa_plan.id)',
+    product_id  BIGINT NOT NULL COMMENT '商品ID (sa_product.id)',
+    sort_order  INT    DEFAULT 0 COMMENT '方案内展示顺序',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_plan_tcm_product (plan_id, product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='方案-中医调理商品关联';
 
 -- 16. 方案-指标关联表（严格精确关联，粒度由所引用指标节点类型决定）
 CREATE TABLE IF NOT EXISTS sa_plan_indicator (

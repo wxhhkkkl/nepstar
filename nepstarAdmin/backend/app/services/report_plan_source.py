@@ -53,7 +53,8 @@ async def fetch_plans_for_indicators(
         await db.execute(
             text(
                 f"SELECT pi.indicator_id, p.id, p.plan_name, p.description, "
-                f"p.trigger_score_below, p.sort_order "
+                f"p.trigger_score_below, p.sort_order, p.image_url, "
+                f"p.nutrition_description, p.tcm_description "
                 f"FROM {_t('sa_plan_indicator')} pi "
                 f"JOIN {_t('sa_plan')} p ON p.id = pi.plan_id "
                 f"WHERE p.status = 1 AND pi.indicator_id IN :ids "
@@ -62,12 +63,16 @@ async def fetch_plans_for_indicators(
         )
     ).all()
     plans: dict[int, list[dict]] = {}
-    for indicator_id, plan_id, plan_name, description, trigger_score_below, sort_order in plan_rows:
+    for (indicator_id, plan_id, plan_name, description, trigger_score_below,
+         sort_order, image_url, nutrition_description, tcm_description) in plan_rows:
         plans.setdefault(int(indicator_id), []).append(
             {
                 "plan_id": int(plan_id),
                 "plan_name": plan_name,
                 "description": description,
+                "image_url": image_url,
+                "nutrition_description": nutrition_description,
+                "tcm_description": tcm_description,
                 "sort_order": int(sort_order or 0),
                 "trigger_score_below": (
                     int(trigger_score_below)
@@ -79,6 +84,7 @@ async def fetch_plans_for_indicators(
                 "action_label": None,
                 "action_hint": None,
                 "products": [],
+                "tcm_products": [],
             }
         )
 
@@ -97,6 +103,20 @@ async def fetch_plans_for_indicators(
             )
         ).all()
 
+    tcm_product_rows = []
+    if plan_ids:
+        tcm_product_rows = (
+            await db.execute(
+                text(
+                    f"SELECT pp.plan_id, pr.id, pr.product_name, pr.cover_url "
+                    f"FROM {_t('sa_plan_tcm_product')} pp "
+                    f"JOIN {_t('sa_product')} pr ON pr.id = pp.product_id "
+                    f"WHERE pr.status = 1 AND pp.plan_id IN :ids "
+                    f"ORDER BY pp.plan_id, pp.sort_order, pr.id"
+                ).bindparams(ids=tuple(plan_ids))
+            )
+        ).all()
+
     by_plan: dict[int, list[dict]] = {}
     for group in plans.values():
         for plan in group:
@@ -104,6 +124,16 @@ async def fetch_plans_for_indicators(
     for plan_id, product_id, product_name, cover_url in product_rows:
         for plan in by_plan.get(int(plan_id), []):
             plan["products"].append(
+                {
+                    "product_id": int(product_id),
+                    "name": product_name,
+                    "image_url": cover_url,
+                    "image_alt": product_name,
+                }
+            )
+    for plan_id, product_id, product_name, cover_url in tcm_product_rows:
+        for plan in by_plan.get(int(plan_id), []):
+            plan["tcm_products"].append(
                 {
                     "product_id": int(product_id),
                     "name": product_name,
@@ -126,7 +156,8 @@ async def fetch_plans_for_indicators(
             bindings.append(bindparam("remote_plan_ids", expanding=True))
         local_query = text(
             f"SELECT p.id, p.plan_name, p.description, p.trigger_score_below, "
-            f"p.status, p.sort_order, pi.indicator_id "
+            f"p.status, p.sort_order, p.image_url, p.nutrition_description, "
+            f"p.tcm_description, pi.indicator_id "
             f"FROM {_t('sa_plan')} p "
             f"LEFT JOIN {_t('sa_plan_indicator')} pi ON pi.plan_id = p.id "
             f"WHERE p.updated_at IS NOT NULL AND ({' OR '.join(predicates)})"
@@ -134,13 +165,17 @@ async def fetch_plans_for_indicators(
         async with local_sessionmaker() as local_db:
             overlay_rows = (await local_db.execute(local_query, params)).all()
             overlays: dict[int, dict] = {}
-            for plan_id, name, description, threshold, status, sort_order, indicator_id in overlay_rows:
+            for (plan_id, name, description, threshold, status, sort_order,
+                 image_url, nutrition_description, tcm_description, indicator_id) in overlay_rows:
                 item = overlays.setdefault(
                     int(plan_id),
                     {
                         "plan_id": int(plan_id),
                         "plan_name": name,
                         "description": description,
+                        "image_url": image_url,
+                        "nutrition_description": nutrition_description,
+                        "tcm_description": tcm_description,
                         "sort_order": int(sort_order or 0),
                         "trigger_score_below": (
                             int(threshold) if threshold is not None
@@ -150,6 +185,7 @@ async def fetch_plans_for_indicators(
                         "action_label": None,
                         "action_hint": None,
                         "products": [],
+                        "tcm_products": [],
                         "status": int(status),
                         "indicator_ids": set(),
                     },

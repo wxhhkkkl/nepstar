@@ -72,14 +72,34 @@ def build_welcome_context(home: dict[str, Any]) -> dict[str, Any]:
         )
         if not context or context["type"] != "plan":
             continue
-        products = recommendation.get("products") or []
-        product = next((item for item in products if isinstance(item, dict) and item.get("image_url")), {})
-        management_plans.append({
-            **context,
-            "description": recommendation.get("description"),
-            "image_url": product.get("image_url"),
-            "image_alt": product.get("image_alt") or product.get("name") or context["plan_name"],
-        })
+        has_nutrition = bool(recommendation.get("has_nutrition"))
+        has_tcm = bool(recommendation.get("has_tcm"))
+        if has_nutrition and has_tcm:
+            sections = [
+                ("nutrition", "营养保健方案", recommendation.get("products") or []),
+                ("tcm", "中医调理方案", recommendation.get("tcm_products") or []),
+            ]
+        elif has_tcm:
+            sections = [(None, None, recommendation.get("tcm_products") or [])]
+        else:
+            sections = [(None, None, recommendation.get("products") or [])]
+        plan_image = recommendation.get("image_url")
+        for section, label, products in sections:
+            product = next(
+                (item for item in products if isinstance(item, dict) and item.get("image_url")),
+                {},
+            )
+            management_plans.append({
+                **context,
+                "plan_section": section,
+                "section_label": label,
+                "description": recommendation.get("description"),
+                "image_url": plan_image or product.get("image_url"),
+                "image_alt": (
+                    context["plan_name"] if plan_image
+                    else product.get("image_alt") or product.get("name") or context["plan_name"]
+                ),
+            })
 
     return {
         "report_date": date,

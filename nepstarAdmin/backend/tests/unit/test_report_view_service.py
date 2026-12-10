@@ -444,6 +444,7 @@ PLANS = {
             "plan_id": 2,
             "plan_name": "骨质疏松钙流失健康管理方案",
             "description": "提供钙营养与维生素 D 的连续管理参考。",
+            "image_url": "https://nepstar.kangjia.online/plan.png",
             # 注：tags / actionLabel / actionHint 在 sa_plan 里没有对应列，
             # 当前没有来源，组装时按空处理。
             "products": [
@@ -481,6 +482,7 @@ class TestRecommendations:
         bone = next(s for s in payload["systems"] if s["system_code"] == "SYS_BONE")
         rec = bone["recommendation"]
         assert rec["plan_id"] == 2
+        assert rec["image_url"] == "https://nepstar.kangjia.online/plan.png"
         assert rec["title"] == "骨质疏松钙流失健康管理方案"  # 取方案名（无独立的展示标题字段）
         assert rec["issue"] == "骨质疏松 · 活力值 48"
         # 这三个字段源数据里没有对应列，按空返回
@@ -528,6 +530,37 @@ class TestRecommendations:
             {child.id: [plan]},
         )
         assert result["recommendation"] is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.asyncio
+    async def test_recommendation_reports_available_content_types(self):
+        child = INDICATORS[1]
+        plan = {
+            "plan_id": 9,
+            "plan_name": "综合管理方案",
+            "trigger_score_below": 80,
+            "nutrition_description": "营养说明",
+            "tcm_description": "中医说明",
+            "products": [],
+            "tcm_products": [],
+        }
+        result = svc._build_system(
+            INDICATORS[0], [child], {child.target_id: 79}, WEIGHTS, {child.id: [plan]}
+        )
+        rec = result["recommendation"]
+        assert rec["has_nutrition"] is True
+        assert rec["has_tcm"] is True
+
+    @pytest.mark.asyncio
+    async def test_recommendation_without_nutrition_or_tcm_content(self):
+        child = INDICATORS[1]
+        plan = {"plan_id": 9, "plan_name": "空方案", "trigger_score_below": 80}
+        result = svc._build_system(
+            INDICATORS[0], [child], {child.target_id: 79}, WEIGHTS, {child.id: [plan]}
+        )
+        rec = result["recommendation"]
+        assert rec["has_nutrition"] is False
+        assert rec["has_tcm"] is False
 
     @pytest.mark.asyncio
     async def test_score_below_threshold_shows_plan_and_threshold(self):

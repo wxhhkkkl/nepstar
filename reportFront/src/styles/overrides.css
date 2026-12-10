@@ -3517,6 +3517,36 @@ body {
     line-height: 1.68
 }
 
+.detail-product-actions {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 15px
+}
+
+.detail-product-actions .detail-product-action {
+    min-width: 0;
+    margin-top: 0;
+    padding: 0 14px
+}
+
+.detail-product-actions .detail-product-action b {
+    font-size: 15px
+}
+
+.detail-product-actions .detail-product-action small {
+    font-size: 12px
+}
+
+.detail-product-actions .detail-product-action svg {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+    padding: 7px
+}
+
 .detail-product-action {
     position: relative;
     z-index: 1;

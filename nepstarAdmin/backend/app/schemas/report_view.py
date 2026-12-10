@@ -48,6 +48,10 @@ class RecommendationOut(BaseModel):
     plan_name: str
     title: str
     description: str | None = None
+    image_url: str | None = None
+    has_nutrition: bool = False
+    has_tcm: bool = False
+    tcm_products: list[ProductOut] = []
     tags: list[str] = []
     action_label: str | None = None
     action_hint: str | None = None
@@ -171,6 +175,9 @@ class PlanOut(BaseModel):
     plan_id: int
     name: str
     description: str | None = None
+    image_url: str | None = None
+    nutrition_description: str | None = None
+    tcm_description: str | None = None
 
 
 class PlanConsultOut(BaseModel):
@@ -184,4 +191,5 @@ class ReportPlanDetailOut(BaseModel):
     primary_indicator: PlanAssociationOut
     related_indicators: list[PlanAssociationOut]
     products: list[PlanProductOut]
+    tcm_products: list[PlanProductOut] = []
     consult: PlanConsultOut

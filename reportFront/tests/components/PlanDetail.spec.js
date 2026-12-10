@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import PlanDetail from '@/views/PlanDetail.vue'
 import { planDetail } from '../fixtures/planDetail.js'
+import { reportAssets } from '@/data/report.js'
 import { fetchPlanDetail } from '@/api/reportClient.js'
 import { createPlanNavigation, consumeSourceReading } from '@/utils/planNavigation.js'
 
@@ -30,6 +31,84 @@ it('reads a direct link, keeps the full title and real score without diagnosis',
   expect(wrapper.findAll('[aria-expanded]').length).toBe(0)
   wrapper.unmount()
 })
+function withBothContent() {
+  fetchPlanDetail.mockResolvedValue({
+    ...structuredClone(planDetail),
+    plan: {
+      ...planDetail.plan,
+      nutrition_description: '营养保健说明',
+      tcm_description: '中医调理说明',
+    },
+    tcm_products: [{
+      product_id: 31,
+      name: '中医调理礼盒',
+      description: '中医调理产品说明',
+      images: [{ url: './assets/calcium-loss-health-management-plan.png', alt: '中医调理礼盒' }],
+      detail_blocks: [],
+      detail_truncated: false,
+    }],
+  })
+}
+
+it('shows only the nutrition content when opened from its button', async () => {
+  withBothContent()
+  const { wrapper } = await page('/plans/17?reportId=R1&userId=1001&indicatorCode=SYS_ENDOCRINE_PINEAL&planSection=nutrition')
+  expect(wrapper.get('.plan-eyebrow').text()).toBe('营养保健方案')
+  expect(wrapper.text()).toContain('营养保健说明')
+  expect(wrapper.text()).toContain('松果体睡眠健康管理礼盒')
+  expect(wrapper.find('#plan-tcm').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('中医调理方案')
+  expect(wrapper.findAll('.plan-product')).toHaveLength(1)
+  wrapper.unmount()
+})
+
+it('shows only the TCM content when opened from its button', async () => {
+  withBothContent()
+  const { wrapper } = await page('/plans/17?reportId=R1&userId=1001&indicatorCode=SYS_ENDOCRINE_PINEAL&planSection=tcm')
+  expect(wrapper.get('.plan-eyebrow').text()).toBe('中医调理方案')
+  expect(wrapper.text()).toContain('中医调理说明')
+  expect(wrapper.text()).toContain('中医调理礼盒')
+  expect(wrapper.find('#plan-nutrition').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('营养保健方案')
+  expect(wrapper.findAll('.plan-product')).toHaveLength(1)
+  wrapper.unmount()
+})
+
+it('defaults to one content type instead of showing both together', async () => {
+  withBothContent()
+  const { wrapper } = await page()
+  expect(wrapper.find('#plan-nutrition').exists()).toBe(true)
+  expect(wrapper.find('#plan-tcm').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('shows the uploaded plan image in the hero', async () => {
+  fetchPlanDetail.mockResolvedValue({
+    ...structuredClone(planDetail),
+    plan: { ...planDetail.plan, image_url: './assets/calcium-loss-health-management-plan.png' },
+  })
+  const { wrapper } = await page()
+  expect(wrapper.get('.plan-hero-image').attributes('src')).toBe(reportAssets.calciumPlanImage)
+  wrapper.unmount()
+})
+
+it('keeps the product image hero when no plan image was uploaded', async () => {
+  const { wrapper } = await page()
+  expect(wrapper.get('.plan-hero-image').attributes('src')).toBe(reportAssets.sleepPlanImage)
+  wrapper.unmount()
+})
+
+it('uses the active type product image as the hero cover', async () => {
+  withBothContent()
+  const nutrition = await page('/plans/17?reportId=R1&userId=1001&indicatorCode=SYS_ENDOCRINE_PINEAL&planSection=nutrition')
+  expect(nutrition.wrapper.get('.plan-hero-image').attributes('src')).toBe(reportAssets.sleepPlanImage)
+  nutrition.wrapper.unmount()
+
+  const tcm = await page('/plans/17?reportId=R1&userId=1001&indicatorCode=SYS_ENDOCRINE_PINEAL&planSection=tcm')
+  expect(tcm.wrapper.get('.plan-hero-image').attributes('src')).toBe(reportAssets.calciumPlanImage)
+  tcm.wrapper.unmount()
+})
+
 it('does not fetch a default report when identity is missing', async () => {
   fetchPlanDetail.mockClear()
   const { wrapper } = await page('/plans/17')

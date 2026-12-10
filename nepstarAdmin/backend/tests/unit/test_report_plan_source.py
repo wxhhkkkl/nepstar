@@ -14,8 +14,8 @@ class Result:
 
 
 class FakeDB:
-    def __init__(self, plan_rows, product_rows=()):
-        self.results = [list(plan_rows), list(product_rows)]
+    def __init__(self, plan_rows, product_rows=(), tcm_product_rows=()):
+        self.results = [list(plan_rows), list(product_rows), list(tcm_product_rows)]
         self.queries = []
 
     async def execute(self, statement):
@@ -45,21 +45,28 @@ async def test_only_enabled_linked_plans_can_enter_report_result():
 
 @pytest.mark.asyncio
 async def test_default_threshold_and_enabled_product_filter():
-    db = FakeDB([(12, 17, "睡眠方案", "保持规律作息", None, 1)], [])
+    db = FakeDB(
+        [(12, 17, "睡眠方案", "保持规律作息", None, 1, "/assets/plan.png", None, None)],
+        [],
+        [],
+    )
     result = await fetch_plans_for_indicators(db, [12])
     assert result[12][0]["plan_id"] == 17
+    assert result[12][0]["image_url"] == "/assets/plan.png"
     assert result[12][0]["trigger_score_below"] == 80
     assert result[12][0]["products"] == []
+    assert result[12][0]["tcm_products"] == []
     assert "pr.status = 1" in db.queries[1][0]
     assert "sa_plan_product" in db.queries[1][0]
+    assert "sa_plan_tcm_product" in db.queries[2][0]
 
 
 @pytest.mark.asyncio
 async def test_shared_plan_product_is_available_to_each_linked_indicator():
     db = FakeDB(
         [
-            (12, 17, "睡眠方案", None, 80, 1),
-            (13, 17, "睡眠方案", None, 80, 1),
+            (12, 17, "睡眠方案", None, 80, 1, None, None, None),
+            (13, 17, "睡眠方案", None, 80, 1, None, None, None),
         ],
         [(17, 30, "健康商品", "/assets/product.png")],
     )
@@ -71,6 +78,21 @@ async def test_shared_plan_product_is_available_to_each_linked_indicator():
     assert result[12][0]["products"] == expected
     assert result[13][0]["products"] == expected
     assert db.queries[1][1]["ids"] == (17,)
+
+
+@pytest.mark.asyncio
+async def test_nutrition_and_tcm_content_are_attached_separately():
+    db = FakeDB(
+        [(12, 17, "睡眠方案", None, 80, 1, None, "营养说明", "中医说明")],
+        [(17, 30, "营养商品", "/assets/n.png")],
+        [(17, 31, "中医商品", "/assets/t.png")],
+    )
+    plan = (await fetch_plans_for_indicators(db, [12]))[12][0]
+    assert plan["nutrition_description"] == "营养说明"
+    assert plan["tcm_description"] == "中医说明"
+    assert [p["product_id"] for p in plan["products"]] == [30]
+    assert [p["product_id"] for p in plan["tcm_products"]] == [31]
+    assert "pr.status = 1" in db.queries[2][0]
 
 
 @pytest.mark.asyncio

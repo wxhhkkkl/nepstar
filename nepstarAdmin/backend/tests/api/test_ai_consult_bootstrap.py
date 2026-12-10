@@ -296,3 +296,33 @@ def test_welcome_plans_only_project_current_report_matches():
     system["recommendation"]["trigger_score_below"] = 80
     system["recommendation"]["trigger_indicator_code"] = "SYS_CARDIO_LIPID"
     assert build_welcome_context(home)["management_plans"] == []
+
+
+def test_welcome_plans_split_by_content_type():
+    from app.services.ai_consult_sessions import build_welcome_context
+
+    recommendation = {
+        "plan_id": 7, "plan_name": "肺功能健康管理方案",
+        "trigger_indicator_code": "SYS_LUNG_VC", "indicator_score": 60,
+        "trigger_score_below": 80, "description": "保持适量运动。",
+        "has_nutrition": True, "has_tcm": True,
+        "products": [{"name": "营养商品", "image_url": "/uploads/n.png"}],
+        "tcm_products": [{"name": "中医商品", "image_url": "/uploads/t.png"}],
+    }
+    home = {
+        "report": {"total_score": 82},
+        "systems": [{
+            "system_code": "SYS_LUNG", "name": "肺功能", "score": 84,
+            "indicators": [{"indicator_code": "SYS_LUNG_VC", "name": "肺活量", "score": 60}],
+            "recommendation": recommendation,
+        }],
+    }
+
+    plans = build_welcome_context(home)["management_plans"]
+    assert [p["plan_section"] for p in plans] == ["nutrition", "tcm"]
+    assert [p["section_label"] for p in plans] == ["营养保健方案", "中医调理方案"]
+    assert [p["image_url"] for p in plans] == ["/uploads/n.png", "/uploads/t.png"]
+
+    recommendation["image_url"] = "/uploads/plan.png"
+    plans = build_welcome_context(home)["management_plans"]
+    assert [p["image_url"] for p in plans] == ["/uploads/plan.png", "/uploads/plan.png"]

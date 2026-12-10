@@ -22,6 +22,7 @@ from ..config import settings
 from ..models.new.sa_indicator import SAIndicator
 from ..utils.report_log import log_report_request
 from . import legacy_health_advice, report_source
+from .product_content import safe_media_url
 
 # 仅心血管返回趋势序列（FR-034）。以旧一级系统的 targetId 标识。
 TREND_TARGET_ID = 3087
@@ -124,9 +125,16 @@ async def build_plan_context(db, report_code: str, plan_id: int, customer_id: in
     if primary is None or selected_plan is None:
         raise ReportPlanNotFoundError('plan_not_found')
     return dict(report_code=report_code,
-                plan=dict(plan_id=plan_id, name=selected_plan['plan_name'], description=selected_plan.get('description')),
+                plan=dict(plan_id=plan_id, name=selected_plan['plan_name'],
+                          description=selected_plan.get('description'),
+                          image_url=safe_media_url(selected_plan.get('image_url')),
+                          nutrition_description=selected_plan.get('nutrition_description'),
+                          tcm_description=selected_plan.get('tcm_description')),
                 primary_indicator=primary, related_indicators=matches,
-                product_ids=list(dict.fromkeys(p['product_id'] for p in selected_plan.get('products', []))))
+                product_ids=list(dict.fromkeys(p['product_id'] for p in selected_plan.get('products', []))),
+                tcm_product_ids=list(dict.fromkeys(
+                    p['product_id'] for p in selected_plan.get('tcm_products', [])
+                )))
 
 
 async def build_plan_detail(db, report_code: str, plan_id: int, customer_id: int,
@@ -137,10 +145,12 @@ async def build_plan_detail(db, report_code: str, plan_id: int, customer_id: int
     from .product_content import parse_product_content, safe_media_url
     context = await build_plan_context(db, report_code, plan_id, customer_id, indicator_code)
     products = await fetch_product_details(db, context.pop('product_ids'))
-    for item in products:
+    tcm_products = await fetch_product_details(db, context.pop('tcm_product_ids'))
+    for item in products + tcm_products:
         item['detail_blocks'], item['detail_truncated'] = parse_product_content(item.pop('detail_html', None))
         item['images'] = [{**image, 'url': safe_media_url(image['url'])} for image in item['images'] if safe_media_url(image['url'])]
     return ReportPlanDetailOut.model_validate({**context, 'products': products,
+                                               'tcm_products': tcm_products,
                                                'consult': await public_entry_status()}).model_dump()
 
 
@@ -214,6 +224,10 @@ def _build_recommendation(child: SAIndicator, score: int, plan: dict) -> dict[st
         # 展示标题取方案名——sa_plan 没有独立的标题列
         "title": plan["plan_name"],
         "description": plan.get("description"),
+        "image_url": safe_media_url(plan.get("image_url")),
+        "has_nutrition": bool(plan.get("nutrition_description") or plan.get("products")),
+        "has_tcm": bool(plan.get("tcm_description") or plan.get("tcm_products")),
+        "tcm_products": plan.get("tcm_products") or [],
         # 这三个字段在 sa_plan 里没有对应列，源端按空给出
         "tags": plan.get("tags") or [],
         "action_label": plan.get("action_label"),

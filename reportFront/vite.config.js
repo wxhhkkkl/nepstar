@@ -22,7 +22,7 @@ export default defineConfig({
     // 设置 VITE_API_BASE_URL=/api/v1 时，本地开发会将同源 API 转发到 uvicorn。
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: 'http://127.0.0.1:8001',
         changeOrigin: true,
       },
     },

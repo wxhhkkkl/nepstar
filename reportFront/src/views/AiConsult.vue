@@ -37,6 +37,11 @@ import { scoreAppearance, scoreStyle } from "@/utils/scoreColor.js";
 
 import { createPlanNavigation, discardPlanNavigation, planDetailRoute, consumeSourceReading, restoreScroll, planReturnRoute } from '@/utils/planNavigation.js';
 const planRouter = inject(routerKey, null);
+function planLink(plan, key = '') {
+  const route = planDetailRoute(reportQuery.value, plan.plan_id, plan.indicator_code, key);
+  if (plan.plan_section) route.query.planSection = plan.plan_section;
+  return route;
+}
 async function openManagementPlan(event, plan) {
   if (!planRouter) return;
   event.preventDefault();
@@ -46,7 +51,7 @@ async function openManagementPlan(event, plan) {
     { name: 'ai-consult', query: reportQuery.value },
     { scrollY: window.scrollY, plansExpanded: plansExpanded.value },
   );
-  const failure = await planRouter.push(planDetailRoute(reportQuery.value, plan.plan_id, plan.indicator_code, key));
+  const failure = await planRouter.push(planLink(plan, key));
   if (failure) discardPlanNavigation(key);
 }
 
@@ -86,8 +91,17 @@ const reportScore = computed(() =>
 const focusSystems = computed(() => welcome.value?.focus_systems || []);
 const managementPlans = computed(() => welcome.value?.management_plans || []);
 const plansExpanded = ref(false);
+const initialPlanCount = computed(() => {
+  const first = managementPlans.value[0];
+  if (!first) return 0;
+  return managementPlans.value.filter(
+    (plan) => plan.plan_id === first.plan_id && plan.indicator_code === first.indicator_code,
+  ).length;
+});
 const visibleManagementPlans = computed(() =>
-  plansExpanded.value ? managementPlans.value : managementPlans.value.slice(0, 1),
+  plansExpanded.value
+    ? managementPlans.value
+    : managementPlans.value.slice(0, initialPlanCount.value),
 );
 
 const failedPlanImages = ref(new Set());
@@ -1315,13 +1329,13 @@ onUnmounted(() => {
           <h2 id="aiPlansTitle">
             为你匹配的健康管理方案
             <button
-              v-if="managementPlans.length > 1"
+              v-if="managementPlans.length > initialPlanCount"
               type="button"
               class="ai-plans-toggle"
               data-testid="ai-plans-toggle"
               :aria-expanded="plansExpanded"
               aria-controls="aiPlansList"
-              :aria-label="plansExpanded ? '收起更多管理方案' : `显示其余 ${managementPlans.length - 1} 项管理方案，共 ${managementPlans.length} 项`"
+              :aria-label="plansExpanded ? '收起更多管理方案' : `显示其余 ${managementPlans.length - initialPlanCount} 项管理方案，共 ${managementPlans.length} 项`"
               @click="plansExpanded = !plansExpanded"
             >
               {{ plansExpanded ? '收起' : '显示更多' }}
@@ -1332,14 +1346,14 @@ onUnmounted(() => {
           <TransitionGroup id="aiPlansList" name="ai-plan-expand" tag="div" class="ai-plan-list">
             <article
               v-for="plan in visibleManagementPlans"
-              :key="`${plan.plan_id}-${plan.indicator_code}`"
+              :key="`${plan.plan_id}-${plan.indicator_code}-${plan.plan_section || 'all'}`"
               class="ai-plan-item"
               data-testid="ai-management-plan"
             >
               <div class="ai-plan-item-clip">
                 <RouterLink
                   class="ai-plan-card"
-:to="planDetailRoute(reportQuery, plan.plan_id, plan.indicator_code)"
+                  :to="planLink(plan)"
                   :aria-label="`查看${plan.plan_name}及推荐依据`"
                   @click="openManagementPlan($event, plan)"
                 >
@@ -1358,7 +1372,7 @@ onUnmounted(() => {
                     </svg>
                   </div>
                   <div class="ai-plan-copy">
-                    <h3>{{ plan.plan_name }}</h3>
+                    <h3>{{ plan.plan_name }}<span v-if="plan.section_label" class="ai-plan-section">{{ plan.section_label }}</span></h3>
                     <span class="ai-plan-issue" :style="scoreStyle(plan.indicator_score)" :data-score-level="scoreAppearance(plan.indicator_score).key"
                       >{{ plan.indicator_name }} · 活力值
                       <b class="score-value">{{ plan.indicator_score ?? "—" }}</b></span

@@ -37,16 +37,18 @@ const priorityRows = computed(() =>
     }),
 );
 
-function planRoute(plan, key) {
-  return planDetailRoute(
+function planRoute(plan, key, section = "") {
+  const route = planDetailRoute(
     reportQuery,
     plan.planId,
     plan.triggerIndicatorCode,
     key,
   );
+  if (section) route.query.planSection = section;
+  return route;
 }
 
-async function openPlan(event, plan) {
+async function openPlan(event, plan, section = "") {
   if (
     event.defaultPrevented ||
     event.button !== 0 ||
@@ -70,7 +72,7 @@ async function openPlan(event, plan) {
     { name: "home", query: reportQuery },
     { scrollY: window.scrollY },
   );
-  const failure = await router.push(planRoute(plan, key));
+  const failure = await router.push(planRoute(plan, key, section));
   if (failure) discardPlanNavigation(key);
 }
 </script>
@@ -103,34 +105,57 @@ async function openPlan(event, plan) {
           </p>
         </div>
 
-        <RouterLink v-slot="{ href }" :to="planRoute(row.plan)" custom>
-          <a
-            class="management-plan-row"
-            :class="{ 'has-product-image': row.plan.image }"
-            :href="href"
-            :aria-label="`查看方案：${row.title}`"
-            @click="openPlan($event, row.plan)"
-          >
-            <span class="management-plan-number" aria-hidden="true">
-              {{ String(index + 1).padStart(2, "0") }}
-            </span>
-            <span
-              v-if="row.plan.image"
-              class="management-plan-visual"
-              :class="{
-                'is-product-cutout': productCutouts.has(row.plan.image),
-              }"
-              aria-hidden="true"
+        <div
+          class="management-plan-row"
+          :class="{ 'has-two-actions': row.plan.hasNutrition && row.plan.hasTcm }"
+        >
+          <RouterLink v-slot="{ href }" :to="planRoute(row.plan)" custom>
+            <a
+              class="management-plan-main"
+              :class="{ 'has-product-image': row.plan.image }"
+              :href="href"
+              :aria-label="`查看方案：${row.title}`"
+              @click="openPlan($event, row.plan)"
             >
-              <img :src="row.plan.image" alt="" />
-            </span>
-            <span class="management-plan-title">{{ row.title }}</span>
-            <span class="management-plan-action">
-              查看方案
-              <i class="management-plan-arrow" aria-hidden="true"></i>
-            </span>
-          </a>
-        </RouterLink>
+              <span class="management-plan-number" aria-hidden="true">
+                {{ String(index + 1).padStart(2, "0") }}
+              </span>
+              <span
+                v-if="row.plan.image"
+                class="management-plan-visual"
+                :class="{
+                  'is-product-cutout': productCutouts.has(row.plan.image),
+                }"
+                aria-hidden="true"
+              >
+                <img :src="row.plan.image" alt="" />
+              </span>
+              <span class="management-plan-title">{{ row.title }}</span>
+            </a>
+          </RouterLink>
+          <span class="management-plan-actions">
+            <template v-if="row.plan.hasNutrition && row.plan.hasTcm">
+              <RouterLink v-slot="{ href }" :to="planRoute(row.plan, '', 'nutrition')" custom>
+                <a class="management-plan-action" :href="href" @click="openPlan($event, row.plan, 'nutrition')">
+                  营养保健方案
+                  <i class="management-plan-arrow" aria-hidden="true"></i>
+                </a>
+              </RouterLink>
+              <RouterLink v-slot="{ href }" :to="planRoute(row.plan, '', 'tcm')" custom>
+                <a class="management-plan-action" :href="href" @click="openPlan($event, row.plan, 'tcm')">
+                  中医调理方案
+                  <i class="management-plan-arrow" aria-hidden="true"></i>
+                </a>
+              </RouterLink>
+            </template>
+            <RouterLink v-else v-slot="{ href }" :to="planRoute(row.plan)" custom>
+              <a class="management-plan-action" :href="href" @click="openPlan($event, row.plan)">
+                查看方案
+                <i class="management-plan-arrow" aria-hidden="true"></i>
+              </a>
+            </RouterLink>
+          </span>
+        </div>
       </li>
     </ul>
 
@@ -231,27 +256,41 @@ async function openPlan(event, plan) {
 }
 
 .management-plan-row {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   gap: clamp(7px, 2.2vw, 9px);
   min-height: 80px;
   margin-top: 1px;
+}
+
+.management-plan-row.has-two-actions {
+  min-height: 96px;
+}
+
+.management-plan-main {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  flex: 1;
+  align-items: center;
+  gap: clamp(7px, 2.2vw, 9px);
+  min-width: 0;
+  min-height: 80px;
   color: inherit;
   text-decoration: none;
   border-radius: 6px;
 }
 
-.management-plan-row.has-product-image {
-  grid-template-columns: 18px var(--priority-thumbnail) minmax(0, 1fr) auto;
+.management-plan-main.has-product-image {
+  grid-template-columns: 18px var(--priority-thumbnail) minmax(0, 1fr);
 }
 
-.management-plan-row:focus-visible {
+.management-plan-main:focus-visible,
+.management-plan-action:focus-visible {
   outline: 2px solid var(--priority-link);
   outline-offset: 1px;
 }
 
-.management-plan-row:active .management-plan-action {
+.management-plan-action:active {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -300,10 +339,17 @@ async function openPlan(event, plan) {
   overflow-wrap: anywhere;
 }
 
-.has-product-image .management-plan-title {
+.management-plan-main.has-product-image .management-plan-title {
   min-height: 29px;
   padding-inline-start: clamp(7px, 2.2vw, 9px);
   border-inline-start: 1px solid #c7d9ea;
+}
+
+.management-plan-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .management-plan-action {

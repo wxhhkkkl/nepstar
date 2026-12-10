@@ -117,6 +117,9 @@ export interface PlanListItem {
   id: number;
   name: string;
   description?: string | null;
+  image_url?: string | null;
+  nutrition_description?: string | null;
+  tcm_description?: string | null;
   /** 低于此分值才推荐该计划，对应 sa_plan.trigger_score_below */
   trigger_score_below: number;
   status: number;
@@ -146,16 +149,21 @@ export interface PlanIndicatorLink {
 
 export interface PlanDetail extends PlanListItem {
   products: PlanProductLink[];
+  tcm_products: PlanProductLink[];
   indicators: PlanIndicatorLink[];
 }
 
 export interface PlanPayload {
   name?: string;
   description?: string | null;
+  image_url?: string | null;
+  nutrition_description?: string | null;
+  tcm_description?: string | null;
   trigger_score_below?: number;
   status?: number;
   sort_order?: number;
   product_ids?: number[];
+  tcm_product_ids?: number[];
   indicator_ids?: number[];
 }
 

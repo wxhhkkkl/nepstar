@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.models.new.sa_indicator import SAIndicator
-from app.models.new.sa_plan import SAPlan, SAPlanIndicator, SAPlanProduct
+from app.models.new.sa_plan import SAPlan, SAPlanIndicator, SAPlanProduct, SAPlanTcmProduct
 from app.models.new.sa_product import SAProduct
 from app.services.plan_service import dedup_ids
 
@@ -25,6 +25,9 @@ def plan_row(id=1, name="体重管理方案"):
     r.id = id
     r.plan_name = name
     r.description = None
+    r.image_url = "https://nepstar.kangjia.online/plan.png"
+    r.nutrition_description = "营养保健说明"
+    r.tcm_description = "中医调理说明"
     r.trigger_score_below = 80
     r.status = 1
     r.sort_order = 0
@@ -56,6 +59,7 @@ async def test_create_plan_unknown_indicator_rejected():
         side_effect=[
             res(scalars_all=[1]),  # product exists
             res(scalars_all=[]),  # no existing plan_product rows
+            res(scalars_all=[]),  # no existing plan_tcm_product rows
             res(scalars_all=[]),  # indicator id does not exist
         ]
     )
@@ -70,18 +74,20 @@ async def test_create_plan_unknown_indicator_rejected():
 async def test_delete_plan_removes_own_junctions_then_plan():
     db = AsyncMock()
     jp = MagicMock(spec=SAPlanProduct)
+    jt = MagicMock(spec=SAPlanTcmProduct)
     ji = MagicMock(spec=SAPlanIndicator)
     db.execute = AsyncMock(
         side_effect=[
             res(scalar_one=plan_row()),  # plan lookup
             res(scalars_all=[jp]),  # plan_product rows
+            res(scalars_all=[jt]),  # plan_tcm_product rows
             res(scalars_all=[ji]),  # plan_indicator rows
         ]
     )
     from app.services.plan_service import delete_plan
 
     await delete_plan(db, 1)
-    assert db.delete.await_count == 3  # 2 junctions + plan
+    assert db.delete.await_count == 4  # 3 junctions + plan
     db.commit.assert_awaited_once()
 
 
@@ -93,6 +99,10 @@ async def test_detail_derives_indicator_level_and_parent_name():
     prod = MagicMock(spec=SAProduct)
     prod.product_name = "复合维生素"
     prod.cover_url = "https://x/a.jpg"
+
+    jt = MagicMock(spec=SAPlanTcmProduct)
+    jt.product_id = 2
+    jt.sort_order = 0
 
     ji = MagicMock(spec=SAPlanIndicator)
     ji.indicator_id = 9
@@ -108,6 +118,7 @@ async def test_detail_derives_indicator_level_and_parent_name():
         side_effect=[
             res(scalar_one=plan_row()),  # plan
             res(rows_all=[(pp, prod)]),  # products join
+            res(rows_all=[(jt, prod)]),  # tcm products join
             res(rows_all=[(ji, ind)]),  # indicators join
             res(rows_all=[(5, "体重管理", 1)]),  # missing parent meta (id, name, sort_order)
         ]
@@ -115,7 +126,11 @@ async def test_detail_derives_indicator_level_and_parent_name():
     from app.services.plan_service import get_plan_detail
 
     detail = await get_plan_detail(db, 1)
+    assert detail["image_url"] == "https://nepstar.kangjia.online/plan.png"
+    assert detail["nutrition_description"] == "营养保健说明"
+    assert detail["tcm_description"] == "中医调理说明"
     assert detail["products"][0]["name"] == "复合维生素"
+    assert detail["tcm_products"][0]["name"] == "复合维生素"
     assert detail["indicators"][0]["level"] == 2
     assert detail["indicators"][0]["parent_name"] == "体重管理"
 
@@ -148,6 +163,7 @@ async def test_detail_orders_indicators_grouped_by_category():
     db.execute = AsyncMock(side_effect=[
         res(scalar_one=plan_row()),  # plan
         res(rows_all=[]),            # products join
+        res(rows_all=[]),            # tcm products join
         # indicators joined in a deliberately scrambled order
         res(rows_all=[(ji(cat_b), cat_b), (ji(child_a), child_a),
                       (ji(cat_a), cat_a), (ji(child_b), child_b)]),
