@@ -44,7 +44,8 @@ async def test_read_guard_allows_known_report_selects_but_rejects_writes_and_unk
     )) == "read result"
     assert await guarded.execute(text(
         "SELECT pi.indicator_id, p.id, p.plan_name, p.description, "
-        "p.trigger_score_below, p.sort_order FROM nepstar.sa_plan_indicator pi "
+        "p.trigger_score_below, p.sort_order, p.image_url, "
+        "p.nutrition_description, p.tcm_description FROM nepstar.sa_plan_indicator pi "
         "JOIN nepstar.sa_plan p ON p.id = pi.plan_id "
         "WHERE p.status = 1 AND pi.indicator_id IN :ids "
         "ORDER BY pi.indicator_id, p.sort_order, p.id"
@@ -61,6 +62,11 @@ async def test_read_guard_allows_known_report_selects_but_rejects_writes_and_unk
     assert await guarded.execute(text(
         "SELECT pp.plan_id, pr.id, pr.product_name, pr.cover_url "
         "FROM nepstar.sa_plan_product pp JOIN nepstar.sa_product pr ON pr.id = pp.product_id "
+        "WHERE pr.status = 1 AND pp.plan_id IN :ids ORDER BY pp.plan_id, pp.sort_order, pr.id"
+    )) == "read result"
+    assert await guarded.execute(text(
+        "SELECT pp.plan_id, pr.id, pr.product_name, pr.cover_url "
+        "FROM nepstar.sa_plan_tcm_product pp JOIN nepstar.sa_product pr ON pr.id = pp.product_id "
         "WHERE pr.status = 1 AND pp.plan_id IN :ids ORDER BY pp.plan_id, pp.sort_order, pr.id"
     )) == "read result"
     allowed_count = underlying.execute.await_count

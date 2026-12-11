@@ -24,8 +24,9 @@ _TEXT_SELECTS = tuple(
         r"SELECT target_id, inspect_name, inspect_level, parent_id, proportion FROM inspect_target WHERE target_id IN :ids",
         r"SELECT report_code, inspect_date FROM inspect_base WHERE customer_id = :cid AND status = 1 AND report_code <> :current_code ORDER BY inspect_date DESC, report_code DESC LIMIT :n",
         r"SELECT report_code FROM inspect_base WHERE customer_id = :cid AND status = 1 AND \(:ex IS NULL OR report_code <> :ex\) ORDER BY inspect_date DESC LIMIT :n",
-        r"SELECT pi.indicator_id, p.id, p.plan_name, p.description, p.trigger_score_below, p.sort_order FROM nepstar.sa_plan_indicator pi JOIN nepstar.sa_plan p ON p.id = pi.plan_id WHERE p.status = 1 AND pi.indicator_id IN :ids ORDER BY pi.indicator_id, p.sort_order, p.id",
+        r"SELECT pi.indicator_id, p.id, p.plan_name, p.description, p.trigger_score_below, p.sort_order, p.image_url, p.nutrition_description, p.tcm_description FROM nepstar.sa_plan_indicator pi JOIN nepstar.sa_plan p ON p.id = pi.plan_id WHERE p.status = 1 AND pi.indicator_id IN :ids ORDER BY pi.indicator_id, p.sort_order, p.id",
         r"SELECT pp.plan_id, pr.id, pr.product_name, pr.cover_url FROM nepstar.sa_plan_product pp JOIN nepstar.sa_product pr ON pr.id = pp.product_id WHERE pr.status = 1 AND pp.plan_id IN :ids ORDER BY pp.plan_id, pp.sort_order, pr.id",
+        r"SELECT pp.plan_id, pr.id, pr.product_name, pr.cover_url FROM nepstar.sa_plan_tcm_product pp JOIN nepstar.sa_product pr ON pr.id = pp.product_id WHERE pr.status = 1 AND pp.plan_id IN :ids ORDER BY pp.plan_id, pp.sort_order, pr.id",
         r"SELECT id, product_name, cover_url FROM nepstar.sa_product WHERE status = 1 AND id IN :product_ids",
         r"SELECT report_code, inspect_date, report_date, customer_id FROM inspect_base WHERE customer_id = :cid AND status = 1 AND inspect_date <= :cutoff AND report_date <= :report_time AND report_code <> :current_code ORDER BY inspect_date DESC, report_code DESC LIMIT :n",
     )
