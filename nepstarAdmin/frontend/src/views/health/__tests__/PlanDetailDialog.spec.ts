@@ -32,7 +32,10 @@ beforeEach(() => {
       sort_order: 0,
       product_count: 1,
       indicator_count: 3,
+      nutrition_description: '营养保健说明',
+      tcm_description: '中医调理说明',
       products: [{ product_id: 2, name: '复合维生素', cover_url: 'https://x/a.jpg', sort_order: 0 }],
+      tcm_products: [{ product_id: 3, name: '中医调理商品', cover_url: 'https://x/t.jpg', sort_order: 0 }],
       indicators: [
         { indicator_id: 1, level: 1, code: 'HT001', name: '体重管理', parent_id: null, parent_name: null, status: 1 },
         { indicator_id: 4, level: 2, code: 'HT0011', name: '体脂率', parent_id: 1, parent_name: '体重管理', status: 1 },
@@ -54,6 +57,9 @@ describe('PlanDetailDialog', () => {
     await flushPromises();
     const text = wrapper.text();
     expect(text).toContain('复合维生素');
+    expect(text).toContain('中医调理商品');
+    expect(text).toContain('营养保健说明');
+    expect(text).toContain('中医调理说明');
     expect(text).toContain('80');
     expect(text).toContain('体重管理');
     expect(text).toContain('体脂率');

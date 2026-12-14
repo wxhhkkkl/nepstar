@@ -43,6 +43,14 @@ describe('PriorityPlans home actions', () => {
     wrapper.unmount()
   })
 
+  it('does not navigate when the left information area is clicked', async () => {
+    const wrapper = await page({ has_nutrition: true, has_tcm: true })
+    const main = wrapper.get('.management-plan-main')
+    expect(main.element.tagName).toBe('DIV')
+    expect(main.attributes('href')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('uses the plan image as the cover and falls back to the product image', async () => {
     const withPlanImage = await page(
       { has_nutrition: true, has_tcm: true },

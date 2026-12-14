@@ -19,7 +19,8 @@
         <span>{{ $t('health.planTriggerHint') }}</span>
       </div>
 
-      <h4>{{ $t('health.planProducts') }} ({{ detail?.products?.length || 0 }})</h4>
+      <h4>{{ $t('health.planProductSection') }} ({{ detail?.products?.length || 0 }})</h4>
+      <p v-if="detail?.nutrition_description" class="section-desc">{{ detail.nutrition_description }}</p>
       <div v-if="detail?.products?.length" class="products">
         <div v-for="p in detail.products" :key="p.product_id" class="prod">
           <img v-if="p.cover_url" :src="p.cover_url" class="thumb" alt="" />
@@ -27,6 +28,18 @@
         </div>
       </div>
       <div v-else class="empty">-</div>
+
+      <template v-if="detail?.tcm_description || detail?.tcm_products?.length">
+        <h4>{{ $t('health.planTcmProductSection') }} ({{ detail?.tcm_products?.length || 0 }})</h4>
+        <p v-if="detail?.tcm_description" class="section-desc">{{ detail.tcm_description }}</p>
+        <div v-if="detail?.tcm_products?.length" class="products">
+          <div v-for="p in detail.tcm_products" :key="p.product_id" class="prod">
+            <img v-if="p.cover_url" :src="p.cover_url" class="thumb" alt="" />
+            <span>{{ p.name }}</span>
+          </div>
+        </div>
+        <div v-else class="empty">-</div>
+      </template>
 
       <h4>{{ $t('health.planIndicators') }} ({{ detail?.indicators?.length || 0 }})</h4>
       <div v-if="groups.length" class="groups">
@@ -97,6 +110,7 @@ watch(() => props.visible, (v) => { if (v) load() }, { immediate: true })
 .head { display: flex; align-items: center; gap: 10px; }
 .name { font-size: 16px; font-weight: 600; }
 .desc { color: #64748b; margin: 6px 0 14px; }
+.section-desc { color: #64748b; font-size: 12px; margin: 0 0 8px; }
 .trigger-rule { display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 12px; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 13px; }
 h4 { margin: 14px 0 8px; font-size: 13px; color: #334155; }
 .products { display: flex; flex-wrap: wrap; gap: 10px; }

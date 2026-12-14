@@ -105,34 +105,23 @@ async function openPlan(event, plan, section = "") {
           </p>
         </div>
 
-        <div
-          class="management-plan-row"
-          :class="{ 'has-two-actions': row.plan.hasNutrition && row.plan.hasTcm }"
-        >
-          <RouterLink v-slot="{ href }" :to="planRoute(row.plan)" custom>
-            <a
-              class="management-plan-main"
-              :class="{ 'has-product-image': row.plan.image }"
-              :href="href"
-              :aria-label="`查看方案：${row.title}`"
-              @click="openPlan($event, row.plan)"
+        <div class="management-plan-row" :class="{ 'has-two-actions': row.plan.hasNutrition && row.plan.hasTcm }">
+          <div class="management-plan-main" :class="{ 'has-product-image': row.plan.image }">
+            <span class="management-plan-number" aria-hidden="true">
+              {{ String(index + 1).padStart(2, "0") }}
+            </span>
+            <span
+              v-if="row.plan.image"
+              class="management-plan-visual"
+              :class="{
+                'is-product-cutout': productCutouts.has(row.plan.image),
+              }"
+              aria-hidden="true"
             >
-              <span class="management-plan-number" aria-hidden="true">
-                {{ String(index + 1).padStart(2, "0") }}
-              </span>
-              <span
-                v-if="row.plan.image"
-                class="management-plan-visual"
-                :class="{
-                  'is-product-cutout': productCutouts.has(row.plan.image),
-                }"
-                aria-hidden="true"
-              >
-                <img :src="row.plan.image" alt="" />
-              </span>
-              <span class="management-plan-title">{{ row.title }}</span>
-            </a>
-          </RouterLink>
+              <img :src="row.plan.image" alt="" />
+            </span>
+            <span class="management-plan-title">{{ row.title }}</span>
+          </div>
           <span class="management-plan-actions">
             <template v-if="row.plan.hasNutrition && row.plan.hasTcm">
               <RouterLink v-slot="{ href }" :to="planRoute(row.plan, '', 'nutrition')" custom>
@@ -275,16 +264,12 @@ async function openPlan(event, plan, section = "") {
   gap: clamp(7px, 2.2vw, 9px);
   min-width: 0;
   min-height: 80px;
-  color: inherit;
-  text-decoration: none;
-  border-radius: 6px;
 }
 
 .management-plan-main.has-product-image {
   grid-template-columns: 18px var(--priority-thumbnail) minmax(0, 1fr);
 }
 
-.management-plan-main:focus-visible,
 .management-plan-action:focus-visible {
   outline: 2px solid var(--priority-link);
   outline-offset: 1px;
