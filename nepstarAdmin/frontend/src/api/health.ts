@@ -186,3 +186,93 @@ export async function updatePlan(id: number, payload: PlanPayload) {
 export async function deletePlan(id: number) {
   return api.delete(`/plans/${id}`);
 }
+
+// ---- materials (素材库) ----
+
+export interface MaterialItem {
+  id: number;
+  file_name: string;
+  url: string;
+  content_type?: string | null;
+  size_bytes?: number | null;
+  created_at?: string;
+  updated_at?: string | null;
+}
+
+export interface MaterialUploadResult {
+  uploaded: number;
+  replaced: number;
+  failed: number;
+  results: {
+    file_name: string;
+    status: 'uploaded' | 'replaced' | 'failed';
+    url?: string;
+    message?: string;
+  }[];
+}
+
+export async function fetchMaterials(params: { page?: number; page_size?: number; keyword?: string } = {}) {
+  return api.get('/materials', { params });
+}
+
+export async function uploadMaterialsBatch(files: File[]) {
+  const form = new FormData();
+  files.forEach((file) => form.append('files', file));
+  return api.post('/materials/batch-upload', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000,
+  });
+}
+
+export async function deleteMaterial(id: number) {
+  return api.delete(`/materials/${id}`);
+}
+
+// ---- excel bulk import (商品/方案) ----
+
+export interface ImportRowResult {
+  row: number;
+  name: string;
+  status: 'imported' | 'skipped' | 'failed';
+  message?: string | null;
+  matched_images?: string[];
+  unmatched_images?: string[];
+  used_default_image?: boolean;
+  images_truncated?: boolean;
+  unmatched_products?: string[];
+  unmatched_tcm_products?: string[];
+  unmatched_indicators?: string[];
+}
+
+export interface ImportSummary {
+  imported: number;
+  skipped: number;
+  failed: number;
+  rows: ImportRowResult[];
+}
+
+export async function importProductsExcel(file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return api.post('/products/import-excel', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000,
+  });
+}
+
+export async function downloadProductImportTemplate(): Promise<Blob> {
+  return api.get('/products/import-template', { responseType: 'blob' }) as any;
+}
+
+export async function importPlansExcel(file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return api.post('/plans/import-excel', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000,
+  });
+}
+
+export async function downloadPlanImportTemplate(): Promise<Blob> {
+  return api.get('/plans/import-template', { responseType: 'blob' }) as any;
+}

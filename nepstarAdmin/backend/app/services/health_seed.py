@@ -42,6 +42,15 @@ HEALTH_MENUS = [
         "route_path": "/health/plans",
         "sort_order": 3,
     },
+    {
+        "parent_route": "/health",
+        "name_zh": "素材库",
+        "name_en": "Material Library",
+        "name_es": "Biblioteca de Materiales",
+        "icon": "picture",
+        "route_path": "/health/materials",
+        "sort_order": 4,
+    },
 ]
 
 

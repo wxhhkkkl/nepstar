@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     # 商品图片上传约束（前端上传控件需与此一致）
     OSS_UPLOAD_MAX_BYTES: int = 10 * 1024 * 1024  # 单张 ≤ 10MB
     PRODUCT_MAX_IMAGE_COUNT: int = 10  # 单商品图片总数上限
+    # 批量导入时图片文件名匹配不到素材库所用的内置占位图（相对路径）
+    DEFAULT_IMAGE_URL: str = "/api/v1/assets/default-product.png"
+    EXCEL_IMPORT_MAX_BYTES: int = 10 * 1024 * 1024  # Excel 导入文件大小上限
     # 报告数据源 MongoDB（报告文档，只读）。连接串只存 .env，禁止入代码
     MONGODB_URL: str = ""
     MONGODB_DB: str = "receive_report"  # 报告文档所在库

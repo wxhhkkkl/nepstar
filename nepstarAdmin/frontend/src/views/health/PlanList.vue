@@ -4,10 +4,13 @@
     <div class="card">
       <div class="tb">
         <el-input v-model="kw" :placeholder="$t('health.searchPlan')" style="width: 260px" clearable @input="fetchList" />
-        <el-button type="primary" @click="openCreate">
-          <el-icon><Plus /></el-icon>
-          {{ $t('health.planCreate') }}
-        </el-button>
+        <div class="tb-actions">
+          <el-button @click="importVisible = true">{{ $t('health.importPlans') }}</el-button>
+          <el-button type="primary" @click="openCreate">
+            <el-icon><Plus /></el-icon>
+            {{ $t('health.planCreate') }}
+          </el-button>
+        </div>
       </div>
 
       <el-table :data="list" v-loading="loading" stripe :empty-text="$t('common.noData')">
@@ -58,6 +61,16 @@
 
     <PlanEditDialog v-if="dialogVisible" v-model:visible="dialogVisible" :plan="editing" @saved="onSaved" />
     <PlanDetailDialog v-if="detailVisible" v-model:visible="detailVisible" :plan="detailPlan" />
+    <ExcelImportDialog
+      v-if="importVisible"
+      v-model:visible="importVisible"
+      :title="$t('health.importPlans')"
+      :hint="$t('health.planImportHint')"
+      template-filename="plan-import-template.xlsx"
+      :download-template-file="downloadPlanImportTemplate"
+      :import-file="importPlansExcel"
+      @imported="onSaved"
+    />
   </div>
 </template>
 
@@ -66,9 +79,17 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { deletePlan, fetchPlans, updatePlan, type PlanListItem } from '@/api/health'
+import {
+  deletePlan,
+  downloadPlanImportTemplate,
+  fetchPlans,
+  importPlansExcel,
+  updatePlan,
+  type PlanListItem,
+} from '@/api/health'
 import PlanEditDialog from './PlanEditDialog.vue'
 import PlanDetailDialog from './PlanDetailDialog.vue'
+import ExcelImportDialog from './ExcelImportDialog.vue'
 
 const { t } = useI18n()
 
@@ -80,6 +101,7 @@ const loading = ref(false)
 const kw = ref('')
 
 const dialogVisible = ref(false)
+const importVisible = ref(false)
 const editing = ref<PlanListItem | null>(null)
 const detailVisible = ref(false)
 const detailPlan = ref<PlanListItem | null>(null)
@@ -149,6 +171,7 @@ onMounted(fetchList)
 .page-title { font-size: 22px; font-weight: 600; color: #1e293b; margin-bottom: 20px; }
 .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04); }
 .tb { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.tb-actions { display: flex; gap: 8px; }
 .pager { margin-top: 16px; display: flex; justify-content: flex-end; }
 .count-badge {
   display: inline-flex; align-items: center; justify-content: center;

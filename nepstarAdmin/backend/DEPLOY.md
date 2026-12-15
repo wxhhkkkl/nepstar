@@ -78,3 +78,11 @@ location = /api/v1/report-callback/device {
 - 拉取 `GET /api/v1/open/reports` 返回完整姓名/手机号，只能经 HTTPS 暴露；Nginx 不要记录该路径的查询串与响应体，应用日志已排除 secret 与 PII。
 - `.env` 新增 `HAIXIN_*` 配置；`HAIXIN_PUSH_ENABLED` 默认 `false`，联调前保持关闭，避免误发真实请求。
 - 凭据轮换：主 `HAIXIN_APP_KEY`/`HAIXIN_APP_SECRET` 用于出站推送；`HAIXIN_APP_KEYS` 可同时登记新旧 appKey 供拉取验签，移除旧 key 后其请求立即返回 401。
+
+## 商品/方案批量导入与素材库（015）
+
+- 迁移：新表 `sa_material` 由 revision `015` 创建（仅 nepstar）；同样须走经审阅的 nepstar-only runner 或由 DBA 执行 `sql/schema-sa.sql` 中的建表语句，不能直接 `alembic upgrade head`。`bash deploy.sh check` 会按 ORM 元数据核对表结构。
+- 后端新增依赖 `openpyxl`（已写入 `requirements.txt` / `pyproject.toml`），`bash deploy.sh` 会按 requirements 重建独立虚拟环境。
+- 素材库上传仍写入既有 OSS `health/products/` 前缀；Excel 导入不落盘，仅解析上传文件后写 `sa_product` / `sa_plan` 及关联表。
+- 未匹配到素材库文件名的图片使用内置占位图 `/api/v1/assets/default-product.png`（可通过 `.env` 的 `DEFAULT_IMAGE_URL` 覆盖，须为报告端允许的地址）。
+- Nginx：素材库批量上传单个请求最多 10 张 × 10MB，需在 `nepstar.kangjia.online` 的 `location /api/` 配置 `client_max_body_size 120m;`、`client_body_timeout 120s;`，并将 `proxy_read_timeout`/`proxy_send_timeout` 调到 180s；否则 nginx 默认 1MB 会直接返回 413，请求到不了后端与 OSS。

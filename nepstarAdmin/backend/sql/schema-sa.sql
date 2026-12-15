@@ -210,3 +210,16 @@ CREATE TABLE IF NOT EXISTS sa_plan_indicator (
     created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_plan_indicator (plan_id, indicator_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='方案-指标关联';
+
+-- 17. 素材库表（批量导入商品/方案时按图片文件名匹配）
+CREATE TABLE IF NOT EXISTS sa_material (
+    id           BIGINT AUTO_INCREMENT PRIMARY KEY,
+    file_name    VARCHAR(255) NOT NULL COMMENT '原始文件名',
+    url          VARCHAR(500) NOT NULL COMMENT 'OSS 图片 URL',
+    content_type VARCHAR(100) NULL,
+    size_bytes   INT          NULL,
+    created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME     NULL,
+    UNIQUE KEY uk_material_file_name (file_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='素材库图片';
+

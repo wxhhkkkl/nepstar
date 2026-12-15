@@ -4,10 +4,13 @@
     <div class="card">
       <div class="tb">
         <el-input v-model="kw" :placeholder="$t('health.searchProduct')" style="width: 260px" clearable @input="fetchList" />
-        <el-button type="primary" @click="openCreate">
-          <el-icon><Plus /></el-icon>
-          {{ $t('health.productCreate') }}
-        </el-button>
+        <div class="tb-actions">
+          <el-button @click="importVisible = true">{{ $t('health.importProducts') }}</el-button>
+          <el-button type="primary" @click="openCreate">
+            <el-icon><Plus /></el-icon>
+            {{ $t('health.productCreate') }}
+          </el-button>
+        </div>
       </div>
 
       <el-table :data="list" v-loading="loading" stripe :empty-text="$t('common.noData')">
@@ -47,6 +50,17 @@
     </div>
 
     <ProductEditDialog v-if="dialogVisible" v-model:visible="dialogVisible" :product="editing" @saved="onSaved" />
+    <ExcelImportDialog
+      v-if="importVisible"
+      v-model:visible="importVisible"
+      :title="$t('health.importProducts')"
+      :hint="$t('health.productImportHint')"
+      template-filename="product-import-template.xlsx"
+      :download-template-file="downloadProductImportTemplate"
+      :import-file="importProductsExcel"
+      show-default-image
+      @imported="onSaved"
+    />
   </div>
 </template>
 
@@ -55,8 +69,16 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { deleteProduct, fetchProducts, updateProduct, type ProductListItem } from '@/api/health'
+import {
+  deleteProduct,
+  downloadProductImportTemplate,
+  fetchProducts,
+  importProductsExcel,
+  updateProduct,
+  type ProductListItem,
+} from '@/api/health'
 import ProductEditDialog from './ProductEditDialog.vue'
+import ExcelImportDialog from './ExcelImportDialog.vue'
 
 const { t } = useI18n()
 
@@ -68,6 +90,7 @@ const loading = ref(false)
 const kw = ref('')
 
 const dialogVisible = ref(false)
+const importVisible = ref(false)
 const editing = ref<ProductListItem | null>(null)
 
 function errText(key?: string): string {
@@ -130,6 +153,7 @@ onMounted(fetchList)
 .page-title { font-size: 22px; font-weight: 600; color: #1e293b; margin-bottom: 20px; }
 .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04); }
 .tb { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.tb-actions { display: flex; gap: 8px; }
 .pager { margin-top: 16px; display: flex; justify-content: flex-end; }
 .cover { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; }
 .no-cover { color: #94a3b8; }

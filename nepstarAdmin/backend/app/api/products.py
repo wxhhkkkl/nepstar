@@ -1,8 +1,10 @@
-"""Product management API routes (商品 + 图片上传 OSS)."""
+"""Product management API routes (商品 + 图片上传 OSS + Excel 批量导入)."""
 
 import os
+from io import BytesIO
 
 from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import settings
@@ -10,7 +12,8 @@ from ..database import get_db
 from ..schemas.product import ProductCreate, ProductUpdate
 from ..schemas.response import ApiResponse
 from ..security.rbac import get_current_user
-from ..services import oss_service, product_service
+from ..services import oss_service, product_import_service, product_service
+from ..services.excel_utils import build_template_xlsx
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -42,6 +45,35 @@ async def upload_product_image(file: UploadFile = File(...), user=Depends(get_cu
     except ValueError as e:
         return ApiResponse(code=400, message=str(e))
     return ApiResponse(data={"url": url})
+
+
+@router.get("/import-template")
+async def download_product_import_template(user=Depends(get_current_user)):
+    headers, example = product_import_service.template_headers()
+    data = build_template_xlsx(headers, example)
+    return StreamingResponse(
+        BytesIO(data),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="product-import-template.xlsx"'},
+    )
+
+
+@router.post("/import-excel")
+async def import_products_excel(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    user=Depends(get_current_user),
+):
+    if not (file.filename or "").lower().endswith(".xlsx"):
+        return ApiResponse(code=400, message="product.import_invalid_file")
+    data = await file.read()
+    if len(data) > settings.EXCEL_IMPORT_MAX_BYTES:
+        return ApiResponse(code=400, message="product.import_file_too_large")
+    try:
+        result = await product_import_service.import_products(db, data)
+    except ValueError as exc:
+        return ApiResponse(code=400, message=str(exc))
+    return ApiResponse(data=result)
 
 
 @router.get("/{product_id}")

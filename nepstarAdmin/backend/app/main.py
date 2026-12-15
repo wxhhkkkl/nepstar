@@ -13,10 +13,12 @@ from .api import (
     auth,
     ai_consult,
     ai_consult_admin,
+    assets,
     customers,
     dashboard,
     devices,
     indicators,
+    materials,
     menus,
     organizations,
     plans,
@@ -93,7 +95,9 @@ app.include_router(reports.router, prefix="/api/v1")
 app.include_router(report_push.router, prefix="/api/v1")
 app.include_router(customers.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
+app.include_router(assets.router, prefix="/api/v1")
 app.include_router(indicators.router, prefix="/api/v1")
+app.include_router(materials.router, prefix="/api/v1")
 app.include_router(products.router, prefix="/api/v1")
 app.include_router(plans.router, prefix="/api/v1")
 # 报告展示接口：无 JWT，凭报告编号 + 客户标识访问

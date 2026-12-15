@@ -17,6 +17,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/health/indicators', name: 'HealthIndicators', component: () => import('@/views/health/IndicatorList.vue'), meta: { requiresAuth: true } },
   { path: '/health/products', name: 'HealthProducts', component: () => import('@/views/health/ProductList.vue'), meta: { requiresAuth: true } },
   { path: '/health/plans', name: 'HealthPlans', component: () => import('@/views/health/PlanList.vue'), meta: { requiresAuth: true } },
+  { path: '/health/materials', name: 'HealthMaterials', component: () => import('@/views/health/MaterialList.vue'), meta: { requiresAuth: true } },
   { path: '/health/ai-consult-settings', name: 'AiConsultSettings', component: () => import('@/views/health/AiConsultSettings.vue'), meta: { requiresAuth: true, permission: { menuPath: '/health/ai-consult-settings', action: 'view' } } },
   { path: '/health/ai-consult-overview', name: 'AiConsultOverview', component: () => import('@/views/health/AiConsultOverview.vue'), meta: { requiresAuth: true, permission: { menuPath: '/health/ai-consult-overview', action: 'view' } } },
   { path: '/forbidden', name: 'Forbidden', component: () => import('@/views/ForbiddenPage.vue'), meta: { requiresAuth: true } },
